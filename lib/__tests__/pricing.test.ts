@@ -7,6 +7,7 @@ import {
   allowanceLabel,
   capacityLabel,
   displayPrice,
+  startPlanHref,
 } from "@/lib/pricing";
 
 // The pricing page makes arithmetic promises to a buyer and lib/billing.ts
@@ -125,4 +126,27 @@ test("nothing on the page starts a clock or asks for a card", () => {
   for (const banned of ["trial", "card required", "days left", "expires"]) {
     assert.ok(!copy.includes(banned), `pricing copy still says "${banned}"`);
   }
+});
+
+// ── Where "start on this plan" goes ───────────────────────────────────────
+
+test("the navbar and the pricing table offer the same free sign-up", () => {
+  // Two buttons, one entry point. They drifted apart the obvious way: the
+  // nav's filled button was "Book a demo" and the only way to start free was
+  // to find the pricing section, so a visitor who had already decided had
+  // further to walk than one who had not.
+  assert.equal(startPlanHref("free"), "/sign-up?plan=free");
+  assert.equal(startPlanHref("growth"), "/sign-up?plan=growth");
+});
+
+test("a signed-in reader is not sent to sign-up with a plan on the URL", () => {
+  // They have a workspace already; a plan parameter on /dashboard means
+  // nothing, and sending them to sign-up would mean making a second account.
+  assert.equal(startPlanHref("free", "/dashboard"), "/dashboard");
+});
+
+test("the free plan's button still says what the nav puts on it", () => {
+  // The navbar renders FREE_PLAN.cta rather than its own string, so the two
+  // cannot come to disagree about what the free plan is called.
+  assert.equal(FREE_PLAN.cta, "Start free");
 });

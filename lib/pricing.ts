@@ -223,6 +223,19 @@ export const UNIVERSAL_CAPACITY = {
  */
 const FREE_LIMITS: PlanLimitSpec = { opportunities: 25, aiActions: 100 };
 
+/**
+ * Where a "start on this plan" button goes.
+ *
+ * The pricing table and the navbar both offer the free plan, and they have
+ * to offer the same thing: the same URL, carrying the same plan, so a
+ * visitor who presses either one is started on the plan they pressed. A
+ * signed-in reader is sent to their dashboard instead, where a plan
+ * parameter would mean nothing.
+ */
+export function startPlanHref(plan: string, base = "/sign-up"): string {
+  return base === "/sign-up" ? `${base}?plan=${plan}` : base;
+}
+
 export const FREE_PLAN = {
   name: "Free",
   limits: FREE_LIMITS,

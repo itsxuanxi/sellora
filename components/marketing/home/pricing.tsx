@@ -7,14 +7,15 @@ import { cn } from "@/lib/utils";
 import { Reveal, Section } from "@/components/marketing/section";
 import {
   FREE_PLAN,
-  allowanceLabel,
-  capacityLabel,
   METRIC_DEFINITIONS,
   PLAN_TIERS,
   UNIVERSAL_CAPACITY,
   UNIVERSAL_FEATURES,
   YEARLY_SAVING_PERCENT,
+  allowanceLabel,
+  capacityLabel,
   displayPrice,
+  startPlanHref,
   type BillingCycle,
   type PlanTier,
 } from "@/lib/pricing";
@@ -52,7 +53,7 @@ const SALES_HREF = "/request-demo";
  * plan parameter would mean nothing.
  */
 function withPlan(href: string, plan: string): string {
-  return href === "/sign-up" ? `${href}?plan=${plan}` : href;
+  return startPlanHref(plan, href);
 }
 const DEMO_HREF = "/request-demo";
 

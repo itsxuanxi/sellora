@@ -16,10 +16,17 @@ export function MobileNavMenu({
   links,
   appHref,
   signedIn,
+  primary,
 }: {
   links: { href: string; label: string }[];
   appHref: string;
   signedIn: boolean;
+  /**
+   * The same filled action the desktop bar shows — Start free, or Dashboard
+   * once signed in. The sheet used to end on "Sign in", which left a phone
+   * visitor with no way to start without scrolling to the pricing section.
+   */
+  primary: { href: string; label: string };
 }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -86,16 +93,27 @@ export function MobileNavMenu({
                   </Link>
                 </li>
               ))}
-              <li>
-                <Link
-                  href={appHref}
-                  onClick={() => setOpen(false)}
-                  className="block rounded py-3.5 text-[15px] text-[var(--mkt-ink)] transition-colors hover:text-[var(--mkt-brand-deep)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mkt-brand)]"
-                >
-                  {signedIn ? "Dashboard" : "Sign in"}
-                </Link>
-              </li>
+              {/* Signed in, the filled button below is already Dashboard. */}
+              {!signedIn && (
+                <li>
+                  <Link
+                    href={appHref}
+                    onClick={() => setOpen(false)}
+                    className="block rounded py-3.5 text-[15px] text-[var(--mkt-ink)] transition-colors hover:text-[var(--mkt-brand-deep)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mkt-brand)]"
+                  >
+                    Sign in
+                  </Link>
+                </li>
+              )}
             </ul>
+
+            <Link
+              href={primary.href}
+              onClick={() => setOpen(false)}
+              className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-full bg-[var(--mkt-ink)] px-5 text-[15px] font-medium text-[var(--mkt-page)] transition-colors hover:bg-[var(--mkt-brand-deep)] active:bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mkt-brand)] focus-visible:ring-offset-2"
+            >
+              {primary.label}
+            </Link>
           </nav>
         </div>
       )}
