@@ -115,8 +115,8 @@ export const PLAN_TIERS: PlanTier[] = [
   {
     id: "starter",
     name: "Starter",
-    monthlyCents: 9900,
-    yearlyCents: 99000,
+    monthlyCents: 3900,
+    yearlyCents: 39000,
     customPrice: false,
     selfServe: true,
     mostPopular: false,
@@ -141,8 +141,8 @@ export const PLAN_TIERS: PlanTier[] = [
   {
     id: "growth",
     name: "Pro",
-    monthlyCents: 29900,
-    yearlyCents: 299000,
+    monthlyCents: 9900,
+    yearlyCents: 99000,
     customPrice: false,
     selfServe: true,
     mostPopular: true,

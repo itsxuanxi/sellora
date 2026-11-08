@@ -318,15 +318,15 @@ test("resolution never consults the Stripe Product", () => {
 });
 
 test("the published figures are the ones the Stripe prices charge", () => {
-  // Starter CA$99/CA$990, Pro CA$299/CA$2,990, as created in Stripe. If someone
+  // Starter CA$39/CA$390, Pro CA$99/CA$990, as created in Stripe. If someone
   // edits a tier here without editing Stripe, priceMatchesPublished refuses
   // the checkout — this says so earlier, and in one place.
   const starter = PLAN_TIERS.find((t) => t.id === "starter")!;
   const growth = PLAN_TIERS.find((t) => t.id === "growth")!;
-  assert.equal(starter.monthlyCents, 9900);
-  assert.equal(starter.yearlyCents, 99000);
-  assert.equal(growth.monthlyCents, 29900);
-  assert.equal(growth.yearlyCents, 299000);
+  assert.equal(starter.monthlyCents, 3900);
+  assert.equal(starter.yearlyCents, 39000);
+  assert.equal(growth.monthlyCents, 9900);
+  assert.equal(growth.yearlyCents, 99000);
 });
 
 test("ten months of yearly buys twelve, on every self-serve plan", () => {
