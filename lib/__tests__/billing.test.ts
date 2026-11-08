@@ -5,6 +5,7 @@ import {
   eventIsCurrentSubscription,
   formatPrice,
   isStripeLive,
+  planFromPriceId,
   priceIdFor,
   priceMatchesPublished,
 } from "@/lib/billing";
@@ -246,4 +247,81 @@ test("a Stripe price in the wrong currency never reaches a customer", () => {
     { cents: starter.monthlyCents, interval: "month" }
   );
   assert.equal(result.ok, false);
+});
+
+// -- Reading the plan back off a price -------------------------------------
+//
+// A subscription's metadata records what someone signed up for. The price on
+// the subscription records what they are billed for today. Those stop
+// agreeing the moment the Billing Portal changes a subscription, so the
+// webhook resolves from the price and these pin that behaviour down.
+
+/** The four production prices, which live under four separate Products. */
+const LIVE_PRICES = {
+  STRIPE_PRICE_STARTER_MONTHLY: "price_1UZKstIXi9AdThSoguHD0Wuq",
+  STRIPE_PRICE_STARTER_YEARLY: "price_1UZLTCIXi9AdThSoex55m7iC",
+  STRIPE_PRICE_GROWTH_MONTHLY: "price_1UZKvBIXi9AdThSo8bcv2UHN",
+  STRIPE_PRICE_GROWTH_YEARLY: "price_1UZLSiIXi9AdThSolRPWBw6X",
+};
+
+test("each configured price resolves to the plan and interval it bills", () => {
+  assert.deepEqual(
+    planFromPriceId(LIVE_PRICES.STRIPE_PRICE_STARTER_MONTHLY, LIVE_PRICES),
+    { planId: "starter", interval: "month" }
+  );
+  assert.deepEqual(
+    planFromPriceId(LIVE_PRICES.STRIPE_PRICE_STARTER_YEARLY, LIVE_PRICES),
+    { planId: "starter", interval: "year" }
+  );
+  assert.deepEqual(
+    planFromPriceId(LIVE_PRICES.STRIPE_PRICE_GROWTH_MONTHLY, LIVE_PRICES),
+    { planId: "growth", interval: "month" }
+  );
+  assert.deepEqual(
+    planFromPriceId(LIVE_PRICES.STRIPE_PRICE_GROWTH_YEARLY, LIVE_PRICES),
+    { planId: "growth", interval: "year" }
+  );
+});
+
+test("the four configured prices are four distinct prices", () => {
+  const ids = Object.values(LIVE_PRICES);
+  assert.equal(
+    new Set(ids).size,
+    ids.length,
+    "two plans point at the same Stripe price, so one of them bills the wrong amount"
+  );
+});
+
+test("a price we do not recognise resolves to nothing, not to a guess", () => {
+  assert.equal(planFromPriceId("price_something_else", LIVE_PRICES), null);
+  assert.equal(planFromPriceId(null, LIVE_PRICES), null);
+  assert.equal(planFromPriceId(undefined, LIVE_PRICES), null);
+});
+
+test("resolution never consults the Stripe Product", () => {
+  // Monthly and yearly were created under separate Products. Nothing in the
+  // lookup may depend on them sharing one, so an env holding only the yearly
+  // price must still resolve the yearly price and must not resolve monthly.
+  const onlyYearly = {
+    STRIPE_PRICE_GROWTH_YEARLY: LIVE_PRICES.STRIPE_PRICE_GROWTH_YEARLY,
+  };
+  assert.deepEqual(planFromPriceId(LIVE_PRICES.STRIPE_PRICE_GROWTH_YEARLY, onlyYearly), {
+    planId: "growth",
+    interval: "year",
+  });
+  assert.equal(
+    planFromPriceId(LIVE_PRICES.STRIPE_PRICE_GROWTH_MONTHLY, onlyYearly),
+    null
+  );
+});
+
+test("the published yearly figures are the ones the prices charge", () => {
+  // CA$990 and CA$2,990, as created in Stripe. If someone edits a tier here
+  // without editing Stripe, checkout refuses - this says so earlier.
+  const starter = PLAN_TIERS.find((t) => t.id === "starter")!;
+  const growth = PLAN_TIERS.find((t) => t.id === "growth")!;
+  assert.equal(starter.monthlyCents, 9900);
+  assert.equal(starter.yearlyCents, 99000);
+  assert.equal(growth.monthlyCents, 29900);
+  assert.equal(growth.yearlyCents, 299000);
 });

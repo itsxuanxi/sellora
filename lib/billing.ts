@@ -241,6 +241,43 @@ export function priceMatchesPublished(
 }
 
 /**
+ * The plan and interval a Stripe price represents - the inverse of
+ * `priceIdFor`.
+ *
+ * Needed because a subscription's metadata is not a reliable record of what
+ * the customer is currently paying for. We set that metadata once, at
+ * checkout, and Stripe carries it forward unchanged when the price on the
+ * subscription changes afterwards - which is exactly what the Billing Portal
+ * does when someone switches monthly to yearly, or Starter to Pro. Read
+ * metadata after that and you get the plan they *started* on.
+ *
+ * The price on the subscription item is the thing the customer is actually
+ * billed for, so it is what we resolve from. Metadata stays as the fallback
+ * for subscriptions created before any Price was configured, whose inline
+ * price_data produced an id that matches none of ours.
+ *
+ * Deliberately makes no assumption about Stripe Products: a plan's monthly
+ * and yearly prices may live under entirely separate Products, so only the
+ * price ids are compared.
+ */
+export function planFromPriceId(
+  priceId: string | null | undefined,
+  env: Record<string, string | undefined> = process.env
+): { planId: PaidPlanId; interval: BillingInterval } | null {
+  if (!priceId) return null;
+  for (const tier of PLAN_TIERS) {
+    if (!tier.selfServe || tier.customPrice) continue;
+    const planId = tier.id as PaidPlanId;
+    for (const interval of ["month", "year"] as BillingInterval[]) {
+      if (priceIdFor(planId, interval, env) === priceId) {
+        return { planId, interval };
+      }
+    }
+  }
+  return null;
+}
+
+/**
  * Whether a subscription event is about the subscription this org is on.
  *
  * Stripe delivers at least once and does not promise order. The case that

@@ -4,6 +4,7 @@ import {
   eventIsCurrentSubscription,
   getStripe,
   isStripeLive,
+  planFromPriceId,
   resolvePlanId,
 } from "@/lib/billing";
 import { db } from "@/lib/db";
@@ -156,14 +157,33 @@ export async function POST(req: Request) {
 
         // Current state, not the state at the moment the event was created.
         const sub = await stripe.subscriptions.retrieve(stale.id);
-        const renewsAt = sub.items.data[0]?.current_period_end;
+        const item = sub.items.data[0];
+        const renewsAt = item?.current_period_end;
+
+        // What they are billed for now, not what they signed up for.
+        //
+        // This event is how a Billing Portal change reaches us, and the
+        // portal swaps the price on the subscription without touching its
+        // metadata. Trusting metadata here records the plan the customer
+        // started on: someone who moves to yearly keeps showing as monthly,
+        // and someone who moves between tiers keeps the old tier's limits.
+        const fromPrice = planFromPriceId(item?.price?.id);
         await db.organization.update({
           where: { id: orgId },
           data: {
-            plan: sub.metadata?.plan
-              ? resolvePlanId(sub.metadata.plan)
-              : undefined,
-            planInterval: sub.metadata?.interval ?? undefined,
+            plan: fromPrice
+              ? fromPrice.planId
+              : sub.metadata?.plan
+                ? resolvePlanId(sub.metadata.plan)
+                : undefined,
+            // The price's own recurring interval is authoritative even when
+            // the price is not one we have configured - an older inline
+            // price_data subscription still knows whether it bills monthly.
+            planInterval:
+              fromPrice?.interval ??
+              item?.price?.recurring?.interval ??
+              sub.metadata?.interval ??
+              undefined,
             // Stripe can still report "trialing" for a subscription created
             // under the old card-required trial. Those orgs entered a card and
             // will be charged, and there are no trial-specific limits left to
