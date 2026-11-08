@@ -3,6 +3,7 @@ import type Stripe from "stripe";
 import {
   eventIsCurrentSubscription,
   getStripe,
+  isStripeLive,
   resolvePlanId,
 } from "@/lib/billing";
 import { db } from "@/lib/db";
@@ -51,8 +52,35 @@ export async function POST(req: Request) {
   try {
     event = stripe.webhooks.constructEvent(await req.text(), signature, secret);
   } catch (err) {
-    console.error("[stripe] webhook signature verification failed:", err);
+    // Almost always one of two things, and the difference matters enough to
+    // say out loud: either the body was altered in transit, or the signing
+    // secret belongs to a different Stripe mode than the API key. The second
+    // is the expensive one — a live key with a test endpoint secret charges
+    // real cards and then fails every signature, so money moves and no
+    // workspace is ever activated. The generic "Invalid signature" sends
+    // whoever reads the log looking in the wrong place for an hour.
+    console.error(
+      `[stripe] webhook signature verification failed while the API key is in ${
+        isStripeLive() ? "LIVE" : "TEST"
+      } mode. If payments are succeeding but plans are not activating, the ` +
+        "endpoint's signing secret is probably from the other mode — they are " +
+        "not interchangeable. Underlying error:",
+      err
+    );
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
+  }
+
+  // The key and the endpoint agree on mode only if this matches. A verified
+  // event carries the mode it was produced in, so this is the one place the
+  // pairing can actually be confirmed rather than inferred from prefixes.
+  if (event.livemode !== isStripeLive()) {
+    console.error(
+      `[stripe] mode mismatch: event.livemode=${event.livemode} but the API key is ` +
+        `${isStripeLive() ? "live" : "test"}. Refusing to touch a workspace — this ` +
+        "combination means one half of the integration is pointed at the wrong " +
+        "Stripe account mode."
+    );
+    return NextResponse.json({ error: "Mode mismatch" }, { status: 400 });
   }
 
   try {
@@ -63,20 +91,48 @@ export async function POST(req: Request) {
         const plan = session.metadata?.plan;
         const interval = session.metadata?.interval;
         if (!orgId || !plan) break;
+
+        const ids = {
+          stripeCustomerId:
+            typeof session.customer === "string" ? session.customer : undefined,
+          stripeSubscriptionId:
+            typeof session.subscription === "string"
+              ? session.subscription
+              : undefined,
+        };
+
+        // "Completed" is not "paid". The session completes when the customer
+        // finishes the form; in subscription mode the first invoice can still
+        // fail afterwards — a declined 3DS challenge is the common one — and
+        // the event arrives with payment_status "unpaid" and the subscription
+        // in `incomplete`. Granting the plan here would hand out paid access
+        // for an authorisation that never cleared, and `planOf` treats every
+        // status except an expired cancellation as entitled, so there is no
+        // second line of defence downstream.
+        //
+        // So: record who they are, leave the plan alone. When the payment does
+        // clear, Stripe moves the subscription to `active` and the
+        // subscription.updated handler below reads the plan out of the
+        // subscription's own metadata, which startCheckout set. Nothing is
+        // lost by waiting, and nothing is given away by not.
+        if (session.payment_status === "unpaid") {
+          console.warn(
+            `[stripe] checkout ${session.id} completed unpaid for org ${orgId}; ` +
+              "storing the customer but not activating the plan."
+          );
+          await db.organization.update({ where: { id: orgId }, data: ids });
+          break;
+        }
+
         await db.organization.update({
           where: { id: orgId },
           data: {
             plan: resolvePlanId(plan),
             planInterval: interval ?? "month",
             // Checkout no longer opens on a trial — evaluation happens on the
-            // Free plan — so a completed session is a paying subscription.
+            // Free plan — so a paid session is a paying subscription.
             planStatus: "active",
-            stripeCustomerId:
-              typeof session.customer === "string" ? session.customer : undefined,
-            stripeSubscriptionId:
-              typeof session.subscription === "string"
-                ? session.subscription
-                : undefined,
+            ...ids,
           },
         });
         break;
