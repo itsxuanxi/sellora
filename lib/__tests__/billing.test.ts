@@ -258,13 +258,53 @@ test("a Stripe price in the wrong currency never reaches a customer", () => {
 // agreeing the moment the Billing Portal changes a subscription, so the
 // webhook resolves from the price and these pin that behaviour down.
 
-/** The four production prices, which live under four separate Products. */
+/**
+ * Production's price configuration, as actually set in Vercel.
+ *
+ * Four current prices and the four they replaced, across eight separate
+ * Products. Written down because the ids are the one part of the billing
+ * setup this repo cannot see at runtime, and because the old and new Pro
+ * ids differ by four characters — which is how the old ones were twice
+ * handed over as the new ones during the CA$39/CA$99 change.
+ */
 const LIVE_PRICES = {
-  STRIPE_PRICE_STARTER_MONTHLY: "price_1UZKstIXi9AdThSoguHD0Wuq",
-  STRIPE_PRICE_STARTER_YEARLY: "price_1UZLTCIXi9AdThSoex55m7iC",
-  STRIPE_PRICE_GROWTH_MONTHLY: "price_1UZKvBIXi9AdThSo8bcv2UHN",
-  STRIPE_PRICE_GROWTH_YEARLY: "price_1UZLSiIXi9AdThSolRPWBw6X",
+  STRIPE_PRICE_STARTER_MONTHLY: "price_1UZbdpIXi9AdThSoOJwK3mMG", // CA$39
+  STRIPE_PRICE_STARTER_YEARLY: "price_1UZbfSIXi9AdThSoH0G0NHDJ", // CA$390
+  STRIPE_PRICE_GROWTH_MONTHLY: "price_1UZdE6IXi9AdThSoNCaUMSxz", // CA$99
+  STRIPE_PRICE_GROWTH_YEARLY: "price_1UZdDMIXi9AdThSor62At5ha", // CA$990
+  STRIPE_PRICE_STARTER_MONTHLY_LEGACY: "price_1UZKstIXi9AdThSoguHD0Wuq", // CA$99
+  STRIPE_PRICE_STARTER_YEARLY_LEGACY: "price_1UZLTCIXi9AdThSoex55m7iC", // CA$990
+  STRIPE_PRICE_GROWTH_MONTHLY_LEGACY: "price_1UZKvBIXi9AdThSo8bcv2UHN", // CA$299
+  STRIPE_PRICE_GROWTH_YEARLY_LEGACY: "price_1UZLSiIXi9AdThSolRPWBw6X", // CA$2,990
 };
+
+test("production's current and legacy prices are eight distinct ids", () => {
+  // Reusing one id across two slots is the failure this guards: a legacy id
+  // left in a current slot bills the old amount against the new published
+  // one, and checkout refuses every attempt on that plan.
+  const ids = Object.values(LIVE_PRICES);
+  assert.equal(new Set(ids).size, ids.length, "a price id appears in two slots");
+});
+
+test("every production price resolves to the plan it is configured under", () => {
+  // Current and legacy alike — the legacy ones are how an existing
+  // subscriber's renewal events still find their plan.
+  for (const [plan, interval] of [
+    ["starter", "month"],
+    ["starter", "year"],
+    ["growth", "month"],
+    ["growth", "year"],
+  ] as const) {
+    const key = `STRIPE_PRICE_${plan.toUpperCase()}_${interval === "year" ? "YEARLY" : "MONTHLY"}`;
+    for (const id of [LIVE_PRICES[key as keyof typeof LIVE_PRICES], LIVE_PRICES[`${key}_LEGACY` as keyof typeof LIVE_PRICES]]) {
+      assert.deepEqual(
+        planFromPriceId(id, LIVE_PRICES),
+        { planId: plan, interval },
+        `${id} does not resolve to ${plan}/${interval}`
+      );
+    }
+  }
+});
 
 test("each configured price resolves to the plan and interval it bills", () => {
   assert.deepEqual(
