@@ -206,6 +206,37 @@ export function priceIdFor(
 }
 
 /**
+ * Price ids this plan and interval used to be sold at.
+ *
+ * When a list price changes, the old Stripe Price does not disappear: every
+ * subscription already on it keeps renewing at the old amount, which is the
+ * promise made to those customers. Stripe will go on sending
+ * `customer.subscription.updated` and `invoice.paid` events carrying that
+ * old price id, and a handler that only knows the current one reads them as
+ * a price it has never heard of.
+ *
+ * Configured as a comma-separated list per plan and interval, e.g.
+ *   STRIPE_PRICE_GROWTH_MONTHLY_LEGACY=price_oldest,price_previous
+ *
+ * These are never charged to anyone new — `priceIdFor` is what checkout
+ * uses, and it never looks here. This is read-side only: it exists so an
+ * existing subscriber's events still resolve to the right plan.
+ */
+export function legacyPriceIdsFor(
+  planId: PaidPlanId,
+  interval: BillingInterval,
+  env: Record<string, string | undefined> = process.env
+): string[] {
+  const key = `STRIPE_PRICE_${planId.toUpperCase()}_${
+    interval === "year" ? "YEARLY" : "MONTHLY"
+  }_LEGACY`;
+  return (env[key] ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+}
+
+/**
  * Whether a configured Stripe Price still agrees with the published one.
  *
  * The whole point of lib/pricing.ts is that the number on the marketing page
@@ -272,9 +303,54 @@ export function planFromPriceId(
       if (priceIdFor(planId, interval, env) === priceId) {
         return { planId, interval };
       }
+      // A customer who bought at the old list price is still on that plan.
+      // Without this, a price change turns every existing subscriber's next
+      // event into an unrecognised price, and the handler falls back to the
+      // metadata written at their checkout — which the Billing Portal does
+      // not update, so a grandfathered customer who switches cycle would be
+      // recorded on the wrong one.
+      if (legacyPriceIdsFor(planId, interval, env).includes(priceId)) {
+        return { planId, interval };
+      }
     }
   }
   return null;
+}
+
+/**
+ * What a live subscription is actually billed, read from Stripe.
+ *
+ * Not the published price. After a list price changes, an existing customer
+ * keeps renewing on the Price they bought — that is the promise — so the
+ * published figure is the wrong number to show them. The billing page used
+ * to render `PLAN_TIERS` for whichever plan the org was on, which meant the
+ * day a price dropped, every grandfathered customer was told they pay the
+ * new, lower amount. The invoice would then say otherwise.
+ *
+ * Returns null when there is nothing to read: no key, no subscription, a
+ * simulated one, or Stripe being unreachable. Callers fall back to the
+ * published price, which is correct for everyone who bought at it.
+ */
+export async function subscriptionAmount(
+  stripeSubscriptionId: string | null
+): Promise<{ cents: number; currency: string; interval: string } | null> {
+  if (!stripeSubscriptionId || stripeSubscriptionId.startsWith("sim_")) return null;
+  const stripe = getStripe();
+  if (!stripe) return null;
+  try {
+    const sub = await stripe.subscriptions.retrieve(stripeSubscriptionId);
+    const price = sub.items.data[0]?.price;
+    if (!price?.unit_amount || !price.recurring) return null;
+    return {
+      cents: price.unit_amount,
+      currency: price.currency,
+      interval: price.recurring.interval,
+    };
+  } catch {
+    // A billing page that throws because Stripe is slow is worse than one
+    // that shows the list price.
+    return null;
+  }
 }
 
 /**

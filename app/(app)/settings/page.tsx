@@ -11,7 +11,13 @@ import {
 } from "@/components/settings/settings-forms";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { isClerkEnabled, requireSession } from "@/lib/auth";
-import { billingMode, isStripeEnabled, planOf, resolvePlanId } from "@/lib/billing";
+import {
+  billingMode,
+  isStripeEnabled,
+  planOf,
+  resolvePlanId,
+  subscriptionAmount,
+} from "@/lib/billing";
 import { db } from "@/lib/db";
 
 export const metadata = { title: "Settings" };
@@ -161,6 +167,9 @@ export default async function SettingsPage({
               planInterval: org.planInterval,
               planStatus: org.planStatus,
               planRenewsAt: org.planRenewsAt?.toISOString() ?? null,
+              // What Stripe actually bills this subscription, when that can
+              // be read. Null falls back to the published price.
+              billedAmount: await subscriptionAmount(org.stripeSubscriptionId),
               stripeEnabled: isStripeEnabled,
               billingMode: billingMode(),
               simulated: Boolean(org.stripeSubscriptionId?.startsWith("sim_")),

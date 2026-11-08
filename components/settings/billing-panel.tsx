@@ -37,6 +37,15 @@ export interface BillingState {
   planInterval: string | null;
   planStatus: string | null;
   planRenewsAt: string | null; // ISO
+  /**
+   * What Stripe bills this subscription today, when it could be read.
+   *
+   * Present so a customer who bought before a price change is shown the
+   * amount on their invoice rather than the current list price. Null for
+   * everyone with nothing to read — no subscription, a simulated one, or
+   * Stripe unreachable — and the published figure is then correct.
+   */
+  billedAmount: { cents: number; currency: string; interval: string } | null;
   stripeEnabled: boolean;
   /**
    * Whether this deployment takes real money.
@@ -61,6 +70,37 @@ export interface BillingState {
  * no second copy of the price here to drift out of sync with the landing page.
  */
 const SALES_HREF = "mailto:itsxuanxi8@icloud.com?subject=Selryn%20Scale";
+
+/**
+ * The figure on this customer's invoice.
+ *
+ * Stripe's own number wins when we have it. The published price is the
+ * fallback, and it is the right one for everyone who bought at it — which
+ * is everyone, right up until a price changes.
+ */
+function billedLabel(
+  state: BillingState,
+  tier: { monthlyCents: number; yearlyCents: number }
+): string {
+  const billed = state.billedAmount;
+  if (billed) {
+    return `${formatDollars(billed.cents)}/${billed.interval}`;
+  }
+  const cents =
+    state.planInterval === "year" ? tier.yearlyCents : tier.monthlyCents;
+  return `${formatDollars(cents)}/${state.planInterval ?? "month"}`;
+}
+
+/** Are they paying something other than today's list price for this plan? */
+function grandfathered(
+  state: BillingState,
+  tier: { monthlyCents: number; yearlyCents: number }
+): boolean {
+  const billed = state.billedAmount;
+  if (!billed) return false;
+  const listed = billed.interval === "year" ? tier.yearlyCents : tier.monthlyCents;
+  return billed.cents !== listed;
+}
 
 /** Display copy only. The keys are the persisted ids, which do not change
  *  when a plan is renamed — see the note at the top of lib/pricing.ts. */
@@ -213,11 +253,7 @@ export function BillingPanel({ state }: { state: BillingState }) {
             <div className="mt-1 text-sm text-muted-foreground">
               {!currentTier
                 ? "No active subscription"
-                : `${formatDollars(
-                    state.planInterval === "year"
-                      ? currentTier.yearlyCents
-                      : currentTier.monthlyCents
-                  )}/${state.planInterval ?? "month"} · ${
+                : `${billedLabel(state, currentTier)} · ${
                     state.planRenewsAt
                       ? `renews ${format(
                           new Date(state.planRenewsAt),
@@ -226,6 +262,12 @@ export function BillingPanel({ state }: { state: BillingState }) {
                       : "active"
                   }`}
             </div>
+            {currentTier && grandfathered(state, currentTier) && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                You joined before the current list price and keep this rate for
+                as long as the subscription runs.
+              </p>
+            )}
             {state.plan !== "free" && (
               <div className="mt-4 flex flex-wrap gap-2">
                 {state.canManageBilling && (

@@ -5,9 +5,11 @@ import {
   eventIsCurrentSubscription,
   formatPrice,
   isStripeLive,
+  legacyPriceIdsFor,
   planFromPriceId,
   priceIdFor,
   priceMatchesPublished,
+  resolvePlanId,
 } from "@/lib/billing";
 import {
   CURRENCY,
@@ -315,13 +317,83 @@ test("resolution never consults the Stripe Product", () => {
   );
 });
 
-test("the published yearly figures are the ones the prices charge", () => {
-  // CA$990 and CA$2,990, as created in Stripe. If someone edits a tier here
-  // without editing Stripe, checkout refuses - this says so earlier.
+test("the published figures are the ones the Stripe prices charge", () => {
+  // Starter CA$99/CA$990, Pro CA$299/CA$2,990, as created in Stripe. If someone
+  // edits a tier here without editing Stripe, priceMatchesPublished refuses
+  // the checkout — this says so earlier, and in one place.
   const starter = PLAN_TIERS.find((t) => t.id === "starter")!;
   const growth = PLAN_TIERS.find((t) => t.id === "growth")!;
   assert.equal(starter.monthlyCents, 9900);
   assert.equal(starter.yearlyCents, 99000);
   assert.equal(growth.monthlyCents, 29900);
   assert.equal(growth.yearlyCents, 299000);
+});
+
+test("ten months of yearly buys twelve, on every self-serve plan", () => {
+  // The toggle advertises one saving percentage for the whole table, so the
+  // ratio has to be the same on both plans or the badge is wrong on one.
+  for (const tier of PLAN_TIERS.filter((t) => t.selfServe && !t.customPrice)) {
+    assert.equal(
+      tier.yearlyCents,
+      tier.monthlyCents * 10,
+      `${tier.name} yearly is not ten months`
+    );
+  }
+});
+
+test("Pro is the display name and growth is the stored id", () => {
+  // Renaming the tier must never rename the persisted plan: "pro" is taken
+  // in LEGACY_PLAN_IDS, where it maps to Starter.
+  const pro = PLAN_TIERS.find((t) => t.name === "Pro")!;
+  assert.equal(pro.id, "growth");
+  assert.equal(resolvePlanId("pro"), "starter");
+});
+
+// ── Prices we no longer sell ──────────────────────────────────────────────
+
+test("an existing subscriber's old price still resolves to their plan", () => {
+  // The promise when a list price changes is that existing subscriptions
+  // keep renewing at the old amount. Stripe keeps sending events carrying
+  // the old price id, and a handler that only knows today's price reads
+  // them as unknown and falls back to checkout metadata the Billing Portal
+  // never updates.
+  const env = {
+    STRIPE_PRICE_GROWTH_MONTHLY: "price_new_pro_monthly",
+    STRIPE_PRICE_GROWTH_MONTHLY_LEGACY: "price_old_pro_monthly",
+    STRIPE_PRICE_GROWTH_YEARLY: "price_new_pro_yearly",
+    STRIPE_PRICE_GROWTH_YEARLY_LEGACY: "price_old_pro_yearly, price_older_pro_yearly",
+  };
+  assert.deepEqual(planFromPriceId("price_new_pro_monthly", env), {
+    planId: "growth",
+    interval: "month",
+  });
+  assert.deepEqual(planFromPriceId("price_old_pro_monthly", env), {
+    planId: "growth",
+    interval: "month",
+  });
+  for (const id of ["price_old_pro_yearly", "price_older_pro_yearly"]) {
+    assert.deepEqual(planFromPriceId(id, env), { planId: "growth", interval: "year" });
+  }
+});
+
+test("a legacy price is never what a new customer is charged", () => {
+  // Read-side only. priceIdFor is what checkout builds its line item from,
+  // and it must not see the legacy list at all.
+  const env = {
+    STRIPE_PRICE_STARTER_MONTHLY: "price_new_starter_monthly",
+    STRIPE_PRICE_STARTER_MONTHLY_LEGACY: "price_old_starter_monthly",
+  };
+  assert.equal(priceIdFor("starter", "month", env), "price_new_starter_monthly");
+  assert.deepEqual(legacyPriceIdsFor("starter", "month", env), [
+    "price_old_starter_monthly",
+  ]);
+});
+
+test("no legacy prices configured means no legacy prices recognised", () => {
+  assert.deepEqual(legacyPriceIdsFor("growth", "year", {}), []);
+  assert.deepEqual(legacyPriceIdsFor("growth", "year", { STRIPE_PRICE_GROWTH_YEARLY_LEGACY: "" }), []);
+  assert.deepEqual(
+    legacyPriceIdsFor("growth", "year", { STRIPE_PRICE_GROWTH_YEARLY_LEGACY: " , , " }),
+    []
+  );
 });

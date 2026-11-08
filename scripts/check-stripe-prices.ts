@@ -14,7 +14,7 @@
  */
 import { checkBillingConfig } from "@/lib/billing-config";
 
-const MARK = { ok: "✓", bad: "✗", none: "·" };
+const MARK = { ok: "✓", bad: "✗", none: "·", old: "↺" };
 
 async function main() {
   const r = await checkBillingConfig();
@@ -29,7 +29,7 @@ async function main() {
 
   console.log("\nPrices:");
   for (const p of r.prices) {
-    const mark = p.verdict === "ok" ? MARK.ok : p.verdict === "not-configured" ? MARK.none : MARK.bad;
+    const mark = p.verdict === "ok" ? MARK.ok : p.verdict === "grandfathered" ? MARK.old : p.verdict === "not-configured" ? MARK.none : MARK.bad;
     console.log(`  ${mark} ${p.planLabel} ${p.interval}ly — ${p.detail}`);
   }
 
