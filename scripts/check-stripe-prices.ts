@@ -1,131 +1,54 @@
 /**
- * Does this Stripe key belong to the same account as the configured Prices,
- * and do those Prices charge what the site advertises?
+ * Prints the billing configuration report for whatever environment this
+ * shell has loaded.
  *
- * Read-only. Creates nothing, charges nothing, and never prints the key or
- * any other secret — only the account it belongs to and what the Prices say.
+ * Same check the deployment runs at /api/admin/billing-check, sharing one
+ * implementation in lib/billing-config.ts. Prefer the endpoint for
+ * production: it answers the question without production secrets ever
+ * leaving the deployment. This script is for a local or staging environment
+ * whose keys are already on the machine.
  *
- * Run it with the production environment loaded:
- *
- *   npx vercel env pull .env.prod.check --environment=production --yes
- *   set -a && . ./.env.prod.check && set +a
  *   NODE_OPTIONS=--conditions=react-server npx tsx scripts/check-stripe-prices.ts
- *   rm -f .env.prod.check
  *
- * The four STRIPE_PRICE_* variables may also be passed inline, which is how
- * to check Prices before they are configured anywhere:
- *
- *   STRIPE_PRICE_STARTER_MONTHLY=price_... (etc) npx tsx scripts/check-stripe-prices.ts
+ * Read-only. Creates nothing, charges nothing, prints no secret.
  */
-import Stripe from "stripe";
-import { priceMatchesPublished, priceIdFor, type PaidPlanId } from "@/lib/billing";
-import { CURRENCY, PLAN_TIERS } from "@/lib/pricing";
+import { checkBillingConfig } from "@/lib/billing-config";
 
-let problems = 0;
-function fail(msg: string) {
-  console.log(`  ✗ ${msg}`);
-  problems++;
-}
-function ok(msg: string) {
-  console.log(`  ✓ ${msg}`);
-}
+const MARK = { ok: "✓", bad: "✗", none: "·" };
 
 async function main() {
-  const key = process.env.STRIPE_SECRET_KEY;
-  if (!key) {
-    console.log("STRIPE_SECRET_KEY is not set in this shell. Nothing to check.");
+  const r = await checkBillingConfig();
+
+  console.log(`\nMode:     ${r.mode === "live" ? "LIVE — real cards" : r.mode === "test" ? "TEST — no real money" : "no Stripe key set"}`);
+  console.log(
+    `Account:  ${r.account ? `${r.account.id}${r.account.name ? ` (${r.account.name})` : ""}` : "could not be read"}`
+  );
+  if (r.account) console.log(`Charges:  ${r.account.chargesEnabled ? "enabled" : "NOT ENABLED"}`);
+  console.log(`App URL:  ${r.appUrl ?? "not set"}`);
+  console.log(`Webhook signing secret: ${r.webhookSecretConfigured ? "set" : "NOT SET"}`);
+
+  console.log("\nPrices:");
+  for (const p of r.prices) {
+    const mark = p.verdict === "ok" ? MARK.ok : p.verdict === "not-configured" ? MARK.none : MARK.bad;
+    console.log(`  ${mark} ${p.planLabel} ${p.interval}ly — ${p.detail}`);
+  }
+
+  if (r.products.length > 1) {
+    console.log(
+      `\nThese prices span ${r.products.length} Stripe Products. Selryn resolves plans from` +
+        "\nthe price id, so that is fine — but if you enable plan switching in the" +
+        "\nBilling Portal, every one of those Products must be listed there."
+    );
+  }
+
+  if (r.problems.length === 0) {
+    console.log("\nNo problems found.\n");
+  } else {
+    console.log("\nProblems:");
+    for (const p of r.problems) console.log(`  ${MARK.bad} ${p}`);
+    console.log();
     process.exitCode = 1;
-    return;
   }
-
-  const live = key.startsWith("sk_live_");
-  const stripe = new Stripe(key);
-
-  console.log(`\nKey mode: ${live ? "LIVE — real cards" : "TEST — no real money"}`);
-
-  // Which account the key belongs to. This is the question that matters:
-  // a Price id from one account simply does not exist in another.
-  // Called with no id, this returns the account the key itself belongs to.
-  // stripe-node's types only describe the by-id form, hence the cast.
-  const account = await (
-    stripe.accounts.retrieve as unknown as () => Promise<Stripe.Account>
-  )();
-  console.log(
-    `Account:  ${account.id}${account.business_profile?.name ? ` (${account.business_profile.name})` : ""}`
-  );
-  console.log(`Charges enabled: ${account.charges_enabled ? "yes" : "NO"}`);
-  if (!account.charges_enabled) {
-    fail("this account cannot accept charges yet — Stripe onboarding is incomplete");
-  }
-
-  console.log("\nConfigured prices:");
-  let configured = 0;
-  const products = new Set<string>();
-
-  for (const tier of PLAN_TIERS) {
-    if (!tier.selfServe || tier.customPrice) continue;
-    for (const interval of ["month", "year"] as const) {
-      const label = `${tier.id}/${interval}`;
-      const id = priceIdFor(tier.id as PaidPlanId, interval);
-      if (!id) {
-        console.log(`  · ${label}: not configured — falls back to an inline price`);
-        continue;
-      }
-      configured++;
-      let price: Stripe.Price;
-      try {
-        price = await stripe.prices.retrieve(id);
-      } catch {
-        // The single most likely real-world failure: Price ids from the live
-        // account configured against a test key, or the reverse.
-        fail(
-          `${label}: ${id} does not exist in account ${account.id}. ` +
-            "The Prices and the key are from different Stripe accounts or modes."
-        );
-        continue;
-      }
-      products.add(String(price.product));
-      const cents = interval === "year" ? tier.yearlyCents : tier.monthlyCents;
-      const agrees = priceMatchesPublished(price, { cents, interval });
-      const shown = `${price.currency.toUpperCase()} ${((price.unit_amount ?? 0) / 100).toFixed(2)}`;
-      if (price.livemode !== live) {
-        fail(`${label}: price is ${price.livemode ? "live" : "test"} but the key is ${live ? "live" : "test"}`);
-      } else if (!price.active) {
-        fail(`${label}: ${shown} is archived in Stripe, so checkout would refuse it`);
-      } else if (!agrees.ok) {
-        fail(`${label}: ${shown} — ${agrees.reason}`);
-      } else {
-        ok(`${label}: ${shown} every ${price.recurring?.interval}, matches the published figure`);
-      }
-    }
-  }
-
-  if (configured === 0) {
-    console.log(
-      `\nNo Prices configured, so every checkout builds an inline ${CURRENCY.toUpperCase()} line item.`
-    );
-  } else if (configured < 4) {
-    fail(
-      `only ${configured} of 4 Prices are configured — the rest fall back to inline prices, ` +
-        "so the same screen would bill through two different mechanisms"
-    );
-  }
-
-  if (products.size > 1) {
-    console.log(
-      `\nNote: these Prices span ${products.size} Stripe Products. Nothing in Selryn ` +
-        "assumes they share one — plans are resolved from the price id. But if you " +
-        "enable plan switching in the Billing Portal, every one of these Products " +
-        "must be listed in the portal configuration or customers cannot switch."
-    );
-  }
-
-  console.log(
-    problems === 0
-      ? "\nPrice configuration is consistent.\n"
-      : `\n${problems} problem(s) found. Checkout would fail or mischarge.\n`
-  );
-  if (problems) process.exitCode = 1;
 }
 
 main().catch((e) => {
