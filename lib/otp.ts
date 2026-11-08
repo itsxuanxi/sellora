@@ -30,10 +30,15 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  *    were two different people. One human, two workspaces, and whichever
  *    one they typed second looked like a brand-new account with none of
  *    their data in it.
- *  - Twilio rejects a number with no country code. The send threw, the
- *    error was swallowed into "Could not send the code. Please try again."
- *    and the code never arrived — on every attempt, forever, with nothing
- *    on screen to suggest what was wrong.
+ *  - Twilio guesses the country from the sending number's own country,
+ *    so a bare North American number happens to arrive while anything
+ *    else is misrouted or refused. Relying on that is relying on where
+ *    the Twilio number was bought.
+ *
+ * An earlier version of this note claimed Twilio rejects a number with no
+ * country code outright and that no code ever arrived. That was wrong: the
+ * message log shows bare numbers being normalised and delivered. The
+ * account-key problem above is real on its own, and it is the reason.
  */
 const PHONE_RE = /^\+[1-9]\d{6,14}$/;
 
