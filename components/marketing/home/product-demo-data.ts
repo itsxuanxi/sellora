@@ -187,10 +187,19 @@ export const DEMO_PIPELINE: DemoDealCard[] = [
  * the first.
  */
 export const DEMO_EVIDENCE: Record<string, DemoEvidence[]> = {
+  // Ordered oldest first, which is the order the thing happened in: you sent
+  // the scope, they came back, you wrote a date into the CRM, and then the
+  // date went past with nothing sent.
+  //
+  // Every row is something the product can actually hold. The reply is a
+  // subject line, a direction and a timestamp — what a CRM engagement and a
+  // mail sync expose — and deliberately not what was said in it. The promise
+  // is a CRM field somebody typed, not an intention read out of a message.
   d_northwind: [
+    { label: "You sent “Scope v2 — for review”", daysAgo: 12, basis: "observed", source: "Email" },
+    { label: "Priya Raman replied on that thread", daysAgo: 11, basis: "observed", source: "Email" },
     { label: "Next step “send revised timings” was due", daysAgo: 5, basis: "observed", source: "CRM field" },
-    { label: "You last wrote “Scope v2 — for review”", daysAgo: 12, basis: "observed", source: "Email" },
-    { label: "Nothing has been sent since that date passed", daysAgo: 5, basis: "inferred", source: "Reasoned from the two above" },
+    { label: "Nothing has been sent since that date passed", daysAgo: 5, basis: "inferred", source: "Reasoned from the three above" },
   ],
   d_cloudmint: [
     { label: "You sent “Proposal — Q2 brand sprint”", daysAgo: 11, basis: "observed", source: "Email" },

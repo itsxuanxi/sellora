@@ -399,46 +399,45 @@ test("no marketing surface resurrects the vocabulary the product dropped", () =>
 // thing stopping them quoting different amounts for one deal is that they
 // read the same record. These say so out loud.
 
-test("the hero and the pipeline list quote one amount for one deal", () => {
-  const cloudmint = demoDealValue("d_cloudmint");
+test("the hero quotes the pipeline's own amount for whatever deal it shows", () => {
+  // The hero and the interactive demo below are separate components showing
+  // the same deals. The only thing stopping them disagreeing is that both
+  // read DEMO_PIPELINE, so this says so rather than trusting it.
+  const byName = new Map(DEMO_PIPELINE.map((d) => [d.accountName, d.amount ?? 0]));
+  let checked = 0;
 
-  const heroStages = HERO_SCENARIOS.filter((s) => s.subject.company === "Cloudmint");
-  assert.ok(heroStages.length > 0, "the hero no longer shows Cloudmint at all");
-
-  for (const stage of heroStages) {
+  for (const stage of HERO_SCENARIOS) {
+    const expected = byName.get(stage.subject.company);
+    if (expected == null) continue; // the triage panel is "All open deals"
+    checked++;
     assert.equal(
       stage.subject.dealValue,
-      cloudmint,
+      expected,
       `hero stage "${stage.id}" shows a different amount than the pipeline list does`
     );
-  }
 
-  // The same deal inside the recommendation step, which prints its own figure.
-  for (const stage of heroStages) {
     for (const step of stage.steps) {
       const atStake = (step.payload as { atStake?: number }).atStake;
       if (atStake != null) {
         assert.equal(
           atStake,
-          cloudmint,
+          expected,
           `hero stage "${stage.id}" puts a different amount in its recommendation`
         );
       }
     }
-  }
 
-  // And in the rails, which print formatted strings rather than numbers. Any
-  // money figure there must be this deal's, not a figure of its own.
-  for (const stage of heroStages) {
     for (const field of stage.rail.fields) {
-      if (!/\d/.test(field.value) || !/[$€£]/.test(field.value)) continue;
+      if (!/[$€£]/.test(field.value)) continue;
       assert.equal(
         field.value,
-        formatMoney(cloudmint, DEMO_CURRENCY),
-        `hero stage "${stage.id}" rail row "${field.key}" states its own amount`
+        formatMoney(expected, DEMO_CURRENCY),
+        `hero stage "${stage.id}" rail row "${field.key}" states an amount of its own`
       );
     }
   }
+
+  assert.ok(checked > 0, "no hero stage names a deal from the pipeline any more");
 });
 
 test("every demo amount is quoted in one currency, shown as CA$", () => {
@@ -455,22 +454,128 @@ test("every demo amount is quoted in one currency, shown as CA$", () => {
   }
 });
 
-test("the figure beside a contract value says which figure it is", () => {
-  // CA$18,000 is twelve months at CA$1,500, and the rail states the term.
-  // Labelling the header "deal value" left a reader to work out which of the
-  // two numbers they were looking at.
+test("a figure is only labelled a contract value where a term is stated", () => {
+  // CA$18,000 was twelve months at CA$1,500 and the rail said so. Northwind
+  // is the CRM's amount on the deal and nothing else, so it is labelled
+  // nothing and reads "deal value". A term in the label with no term in the
+  // record is a claim about what the customer signed.
   for (const stage of HERO_SCENARIOS) {
     const term = stage.rail.fields.find((f) => f.key === "contract_term");
-    if (!term) continue;
-    assert.match(
-      term.value,
-      /12 months/,
-      `hero stage "${stage.id}" no longer states a twelve-month term`
-    );
-    assert.equal(
-      stage.subject.valueLabel,
-      "12-month contract value",
-      `hero stage "${stage.id}" shows a contract term but labels its figure something else`
+    if (/contract value/i.test(stage.subject.valueLabel ?? "")) {
+      assert.ok(
+        term,
+        `hero stage "${stage.id}" calls its figure a contract value with no term on the record`
+      );
+    }
+    if (term) {
+      assert.match(
+        stage.subject.valueLabel ?? "",
+        /contract value/i,
+        `hero stage "${stage.id}" states a contract term but does not say the figure is one`
+      );
+    }
+  }
+});
+
+test("the hero follows one deal across all three panels", () => {
+  // Who needs me / why now / what to send used to be a pipeline, then
+  // Cloudmint, then Cloudmint — a visitor had to work out for themselves
+  // that panels two and three were the same deal, and that neither was the
+  // one panel one had just put at the top.
+  const named = HERO_SCENARIOS.filter((s) =>
+    DEMO_PIPELINE.some((d) => d.accountName === s.subject.company)
+  );
+  assert.ok(named.length >= 2, "the hero no longer follows a named deal");
+  assert.equal(
+    new Set(named.map((s) => s.subject.company)).size,
+    1,
+    "the hero's named panels are about different deals"
+  );
+
+  // And it is the deal the first panel ranks first, not a different one.
+  const top = rankFollowUps(DEMO_PIPELINE)[0];
+  assert.equal(
+    named[0].subject.company,
+    top.accountName,
+    "the hero explains a different deal than the one it just ranked first"
+  );
+});
+
+test("every reason the hero gives points at a record the demo shows", () => {
+  // The WHY panel's rows and the draft's citations are both built from
+  // DEMO_EVIDENCE, which is the list the interactive demo prints. This
+  // fails the moment someone writes a reason straight into a step.
+  const why = HERO_SCENARIOS.find((s) => s.id === "why")!;
+  const records = DEMO_EVIDENCE.d_northwind.map((r) => r.label);
+
+  const shown = why.steps
+    .filter((s) => s.action === "signal")
+    .map((s) => (s.action === "signal" ? s.payload.label : ""));
+  assert.deepEqual(shown, records, "the WHY panel states something the records do not");
+
+  const draft = HERO_SCENARIOS.find((s) => s.id === "next")!.steps.find(
+    (s) => s.action === "recommend"
+  )!;
+  assert.deepEqual(
+    draft.action === "recommend" ? draft.payload.evidence : [],
+    records,
+    "the draft cites something the WHY panel did not show"
+  );
+});
+
+test("the draft the hero shows is the one the pipeline holds", () => {
+  // Two surfaces, one draft. A second copy written for the hero is a copy
+  // that stops matching the deal it is about.
+  const northwind = DEMO_PIPELINE.find((d) => d.accountName === "Northwind Studio")!;
+  const step = HERO_SCENARIOS.find((s) => s.id === "next")!.steps.find(
+    (s) => s.action === "recommend"
+  )!;
+  const draft = step.action === "recommend" ? step.payload.draft : undefined;
+
+  assert.deepEqual(draft, northwind.draft);
+  assert.match(
+    draft!.body,
+    /timings/i,
+    "the draft does not pick up the thing the overdue next step promised"
+  );
+});
+
+test("the hero claims no signal this product cannot produce", () => {
+  // `DealFacts` in lib/followup/rules.ts is the whole of what a rule may
+  // look at: subject lines, directions, timestamps and CRM fields. There is
+  // no open tracking — nothing derives `proposal_opened` from a sync, and a
+  // test in lib/integrations asserts it — no site analytics, and the
+  // calendar connector is built: false in INTEGRATION_CATALOG below.
+  //
+  // The hero used to open on "proposal opened twice, second open lasted six
+  // minutes on pricing", a pricing-page revisit and a 45-minute call read
+  // off a calendar. All three were inventions, and they were the first
+  // thing a visitor saw.
+  const everything = HERO_SCENARIOS.flatMap((s) => [
+    s.panelLabel,
+    s.closing,
+    s.rail.label,
+    s.rail.meter.note,
+    ...s.rail.fields.map((f) => `${f.key} ${f.value}`),
+    ...s.steps.map((x) => `${x.status} ${JSON.stringify(x.payload)}`),
+  ])
+    .join(" ")
+    .toLowerCase();
+
+  for (const banned of [
+    "opened twice",
+    "proposal_opens",
+    "opens",
+    "pricing page",
+    "page revisit",
+    "visit",
+    "calendar",
+    "minutes on pricing",
+    "joined the thread",
+  ]) {
+    assert.ok(
+      !everything.includes(banned),
+      `the hero claims a signal the product cannot produce: "${banned}"`
     );
   }
 });

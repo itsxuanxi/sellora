@@ -103,7 +103,7 @@ export function HeroDemo() {
         // and that is the tallest anything gets.
         className="h-[780px] overflow-hidden rounded-2xl border border-[var(--mkt-line)] bg-[var(--mkt-surface)] shadow-[var(--mkt-shadow-panel)] sm:h-[700px]"
         render={(id, i, selected) => (
-          <PanelChrome status={scenarioStatus(HERO_SCENARIOS[i])} live={selected}>
+          <PanelChrome status={scenarioStatus(HERO_SCENARIOS[i])} sample={selected}>
             <DemoStage
               scenario={HERO_SCENARIOS[i]}
               // Inactive panels hold their full height but stay blank, so the
@@ -123,11 +123,12 @@ export function HeroDemo() {
 
 function PanelChrome({
   status,
-  live,
+  sample,
   children,
 }: {
   status: { label: string; count: string };
-  live?: boolean;
+  /** Marks the strip as sample data. Set on whichever panel is playing. */
+  sample?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -139,13 +140,18 @@ function PanelChrome({
           done, which is the one thing a reader glancing at a product shot
           wants to know. */}
       <div className="flex items-center gap-3 border-b border-[var(--mkt-line)] bg-[var(--mkt-surface-2)] px-5 py-3">
-        {live && (
-          <span className="flex shrink-0 items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--mkt-success)]">
-            <span className="relative flex size-1.5" aria-hidden>
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-[var(--mkt-success)]/60 motion-reduce:hidden" />
-              <span className="relative inline-flex size-1.5 rounded-full bg-[var(--mkt-success)]" />
-            </span>
-            Live
+        {/* This read "Live" in green, under a pulsing dot, above five
+            invented deals. The animation is what sold it: a pulse is the
+            universal sign of a feed that is receiving something, and nothing
+            here receives anything. A visitor who takes thirty seconds to
+            work out that the pipeline is fictional has spent those thirty
+            seconds learning they were misled, which is an expensive way to
+            open. The dot stays, because the strip needs an anchor at its
+            left edge; it is muted and it does not move. */}
+        {sample && (
+          <span className="flex shrink-0 items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--mkt-muted)]">
+            <span className="size-1.5 rounded-full bg-[var(--mkt-muted)]/60" aria-hidden />
+            Sample pipeline
           </span>
         )}
         <span className="truncate font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--mkt-muted)]">

@@ -29,23 +29,41 @@
 
 import { rankFollowUps } from "@/lib/followup/rules";
 import {
-  DEMO_CURRENCY,
+  DEMO_EVIDENCE,
   DEMO_PIPELINE,
-  demoDealValue,
+  demoDeal,
 } from "@/components/marketing/home/product-demo-data";
-import { formatMoney } from "@/lib/revenue/money";
 
 /**
- * Cloudmint's amount, read off the pipeline the demo below the hero renders.
+ * The one deal the hero follows, read off the pipeline rather than retyped.
  *
- * The hero shows this deal on two of its stages and the pipeline list shows
- * it among five. Reading it here is what keeps those agreeing: change the
- * figure in DEMO_PIPELINE and every surface moves with it, which is not true
- * of a number typed into each one.
+ * All three panels are Northwind Studio: who needs you first, why it is that
+ * deal, and what to send them. Before this they were a pipeline, then
+ * Cloudmint, then Cloudmint again — three panels a visitor had to stitch
+ * together themselves, which is work, and the first thing a visitor stops
+ * doing.
  *
- * CA$1,500 a month on a twelve-month term, hence the header label.
+ * Northwind rather than the biggest deal on purpose. It is CA$9,500 and it
+ * sits fourth by value, so a hero built on it is making the argument the
+ * product exists to make: the deal that needs you today is not the one your
+ * CRM puts at the top.
  */
-const CLOUDMINT_VALUE = demoDealValue("d_cloudmint");
+const NORTHWIND = demoDeal("d_northwind");
+const NORTHWIND_VALUE = NORTHWIND.amount ?? 0;
+
+/**
+ * The records behind it — the same array the interactive demo prints in its
+ * evidence panel.
+ *
+ * The WHY panel's rows and the WHAT TO SEND draft's citations are both built
+ * from this, so "every reason points at a record you can see" is structural
+ * rather than a thing somebody remembered to keep true. A record removed
+ * here disappears from both.
+ */
+const NORTHWIND_RECORDS = DEMO_EVIDENCE.d_northwind;
+
+/** The seller whose pipeline this is. Sample data, named for continuity. */
+const DEMO_OWNER = "Alex Rivera";
 
 export const DEMO_DATA_NOTE = "Sample data shown for illustration";
 
@@ -431,9 +449,10 @@ export interface HeroScenario {
     /**
      * What the figure above it is, when "deal value" is not specific enough.
      *
-     * Cloudmint's amount is a twelve-month contract value, and the rail
-     * directly below states that term. Labelling the figure says which of the
-     * two numbers a reader is looking at without making them do the division.
+     * Unset on every panel today: Northwind's CA$9,500 is the CRM's amount
+     * on the deal and nothing else, so "deal value" is exactly what it is.
+     * Kept because the moment a figure is a term, a run-rate or a first
+     * year, saying so is the difference between a number and a claim.
      */
     valueLabel?: string;
   };
@@ -505,8 +524,18 @@ export const HERO_SCENARIOS: HeroScenario[] = [
         status: i === 0 ? "Most overdue" : "Also waiting",
         payload: {
           label: `${deal.accountName} — ${deal.headline.toLowerCase()}`,
-          detail: `${deal.contactName} · ${deal.contactRole}`,
-          at: deal.daysOverdue > 0 ? `${deal.daysOverdue}d` : "today",
+          detail:
+            i === 0
+              ? `${deal.contactName} · ${deal.contactRole} — ${deal.because}`
+              : `${deal.contactName} · ${deal.contactRole}`,
+          // "5 days overdue" where a date was agreed and missed, "11 days
+          // waiting" where nothing was promised. Both are counted off the
+          // deal; the difference is whether somebody made a commitment, and
+          // that is the difference the top row exists to show.
+          at:
+            deal.rule === "followup_due"
+              ? `${deal.daysOverdue} days overdue`
+              : `${deal.daysOverdue} days waiting`,
           tone: (i === 0 ? "risk" : "good") as "risk" | "good",
         },
       })),
@@ -535,6 +564,7 @@ export const HERO_SCENARIOS: HeroScenario[] = [
           after: i + 2,
           tone: (i === 0 ? "good" : undefined) as "good" | undefined,
         })),
+        { key: "overdue_by", value: `${WHO_ROWS[0].daysOverdue} days`, after: 2, tone: "risk" as const },
         { key: "tiebreak", value: "deal size, last", after: 5 },
       ],
       meter: {
@@ -550,161 +580,116 @@ export const HERO_SCENARIOS: HeroScenario[] = [
   {
     id: "why",
     tabLabel: "Why now",
-    panelLabel: "Signal monitor · Cloudmint",
+    panelLabel: "The records behind Northwind Studio",
     subject: {
-      company: "Cloudmint",
-      dealValue: CLOUDMINT_VALUE,
-      stage: "Pricing",
-      owner: "Dana Whitfield",
-      valueLabel: "12-month contract value",
+      company: NORTHWIND.accountName,
+      dealValue: NORTHWIND_VALUE,
+      stage: NORTHWIND.stage,
+      owner: DEMO_OWNER,
     },
+    // Every row is a record from NORTHWIND_RECORDS, mapped rather than
+    // written, so the panel cannot state a reason the evidence list does not
+    // hold. What went before this was six signals — proposal opens timed to
+    // the minute, a pricing-page revisit, a 45-minute call read off a
+    // calendar — and Selryn can produce none of them. `DealFacts` is the
+    // whole of what a rule may look at: subjects, directions, timestamps and
+    // CRM fields. There is no open tracking, no site analytics, and the
+    // calendar connector is `built: false` in the catalog further down this
+    // same file.
     steps: [
-      {
-        id: "s1",
-        delay: 550,
-        action: "signal",
-        status: "Detecting signals",
+      ...NORTHWIND_RECORDS.map((record, i) => ({
+        id: `s${i + 1}`,
+        delay: i === 0 ? 560 : 680,
+        action: "signal" as const,
+        status:
+          record.basis === "observed"
+            ? "Reading the records on this deal"
+            : "Reasoning from them",
         payload: {
-          label: "Proposal opened twice",
-          detail: "Second open lasted 6 minutes on pricing",
-          at: "12 min ago",
-          tone: "good",
+          label: record.label,
+          // The basis, in the product's own two words. The distinction
+          // between a field that was read and a conclusion drawn from
+          // several is the most differentiated thing here and the easiest to
+          // lose by writing both the same way.
+          detail: `${record.basis === "observed" ? "Observed" : "Inferred"} · ${record.source}`,
+          at: `${record.daysAgo}d ago`,
+          tone: (record.basis === "observed" ? "good" : "risk") as "good" | "risk",
         },
-      },
-      {
-        id: "s2",
-        delay: 680,
-        action: "signal",
-        status: "Detecting signals",
-        payload: {
-          label: "New stakeholder joined",
-          detail: "Their Head of Growth joined the thread",
-          at: "9 min ago",
-          tone: "good",
-        },
-      },
-      {
-        id: "s3",
-        delay: 680,
-        action: "signal",
-        status: "Detecting signals",
-        payload: {
-          label: "Pricing page revisited",
-          detail: "Third visit from the same domain this week",
-          at: "4 min ago",
-          tone: "good",
-        },
-      },
-      {
-        id: "s4",
-        delay: 620,
-        action: "signal",
-        status: "Detecting signals",
-        payload: {
-          label: "Discovery call completed",
-          detail: "45 minutes with the evaluation team",
-          at: "8 days ago",
-          tone: "good",
-        },
-      },
+      })),
       {
         id: "s5",
-        delay: 620,
-        action: "signal",
-        status: "Detecting signals",
-        payload: {
-          label: "Replied to the proposal thread",
-          detail: "Asked how implementation is staffed",
-          at: "6 days ago",
-          tone: "good",
-        },
+        delay: 640,
+        action: "analyze",
+        status: "Matching against the follow-up rules",
+        payload: { label: `An agreed date went past with nothing sent — ${NORTHWIND.rule}` },
       },
       {
         id: "s6",
-        delay: 660,
-        action: "signal",
-        status: "Risk detected",
-        payload: {
-          label: "Four days of silence",
-          detail: "No reply since the proposal was opened",
-          at: "now",
-          tone: "risk",
-        },
-      },
-      {
-        id: "s7",
-        delay: 640,
-        action: "analyze",
-        status: "Analyzing opportunity",
-        payload: { label: "Weighing six signals against this deal's stage" },
-      },
-      {
-        id: "s8",
         delay: 660,
         action: "score",
         status: "Read together, not one at a time",
         payload: {
           metric: "Records on this deal",
           from: 0,
-          to: 6,
-          verdict: "Six, from three systems",
+          to: NORTHWIND_RECORDS.length,
+          verdict: `${NORTHWIND_RECORDS.filter((r) => r.basis === "observed").length} read off records, 1 reasoned`,
           tone: "good",
         },
       },
     ],
     rail: {
       label: "Deal record",
-      // Not one row repeats the header — account, owner, stage and deal value
-      // are already stated a centimetre above, and listing them again is how a
-      // record rail turns into a caption.
-      //
-      // The first two are CRM facts, true before Selryn has done anything, so
-      // the rail opens as a record with things in it. A rail whose every row
-      // starts blank reads as a loading skeleton rather than a file being
-      // worked on, which is the opposite of the impression it exists to give.
+      // No row repeats the header — account, owner, stage and amount are
+      // already a centimetre above. The first two are CRM fields, true
+      // before Selryn has done anything, so the rail opens as a record with
+      // things in it rather than a loading skeleton.
       fields: [
-        { key: "close_date", value: "Mar 28", after: 0 },
-        { key: "contract_term", value: "12 months", after: 0 },
-        { key: "proposal_opens", value: "2 in 24h", after: 1, tone: "good" },
-        { key: "champion", value: "Priya Raman · Growth", after: 2, tone: "good" },
-        { key: "buying_committee", value: "3 contacts", after: 2, tone: "good" },
-        { key: "signals_read", value: "6 of 6", after: 6, tone: "good" },
-        { key: "last_reply", value: "4 days ago", after: 6, tone: "risk" },
+        { key: "next_step", value: "Send revised timings", after: 0 },
+        {
+          key: "agreed_date",
+          value: `${NORTHWIND.daysOverdue} days ago`,
+          after: 0,
+          tone: "risk" as const,
+        },
+        { key: "last_outbound", value: "Scope v2 — for review", after: 1 },
+        { key: "their_last_reply", value: "11 days ago", after: 2, tone: "good" as const },
+        { key: "sent_since", value: "nothing", after: 4, tone: "risk" as const },
+        { key: "rule_fired", value: NORTHWIND.rule, after: 5, tone: "risk" as const },
       ],
       meter: {
         // A share of the records this deal has, not a score out of a
-        // hundred. The difference is that a reader can check it against the
-        // rail directly above, which lists them.
+        // hundred. A reader can check it against the rail directly above,
+        // which lists them.
         label: "Records read",
         value: 100,
-        note: "All six, from email, calendar and the CRM",
-        after: 8,
+        note: `All ${NORTHWIND_RECORDS.length}, from your email and the CRM`,
+        after: 6,
         tone: "good",
       },
     },
-    closing: "6 records on this deal, read together rather than one by one",
+    closing:
+      "Four records, read together. Three were read off a field or a subject line; the fourth says it was reasoned from them",
   },
   {
     id: "next",
     tabLabel: "What to send",
-    panelLabel: "Recommended action · Cloudmint",
+    panelLabel: "Draft for Northwind Studio · yours to send",
     subject: {
-      company: "Cloudmint",
-      dealValue: CLOUDMINT_VALUE,
-      stage: "Pricing",
-      owner: "Dana Whitfield",
-      valueLabel: "12-month contract value",
+      company: NORTHWIND.accountName,
+      dealValue: NORTHWIND_VALUE,
+      stage: NORTHWIND.stage,
+      owner: DEMO_OWNER,
     },
     steps: [
       {
         id: "a1",
         delay: 550,
         action: "signal",
-        status: "Risk detected",
+        status: "Carried over from the records",
         payload: {
-          label: "4 days of silence after the demo",
-          detail: "No outbound sent since",
-          at: "now",
+          label: `Next step ${NORTHWIND.daysOverdue} days overdue`,
+          detail: "Observed · CRM field",
+          at: `${NORTHWIND.daysOverdue}d ago`,
           tone: "risk",
         },
       },
@@ -712,82 +697,72 @@ export const HERO_SCENARIOS: HeroScenario[] = [
         id: "a2",
         delay: 700,
         action: "analyze",
-        status: "Analyzing opportunity",
-        payload: { label: "Reading this deal's signal history" },
+        status: "Drafting from those records",
+        payload: { label: "Picking up the thing that was promised, and the date it was promised for" },
       },
       {
         id: "a3",
         delay: 900,
         action: "recommend",
-        status: "Drafting the follow-up",
+        status: "Draft ready for you to edit",
         payload: {
-          headline: "Send the scope and start date to their Head of Growth",
-          why: "The new stakeholder has not been addressed, and an unanswered start date is what stalls deals at this stage.",
-          evidence: [
-            "Head of Growth joined 9 minutes ago",
-            "Proposal opened twice, no reply",
-            "4 days of silence after the demo",
-          ],
-          // The deal value, which the CRM holds. It used to be $28,560 — that
-          // same figure times a stage baseline — captioned "of expected
-          // revenue at stake", which put an estimate of an estimate under the
-          // one real number on the panel.
-          atStake: CLOUDMINT_VALUE,
-          draft: {
-            subject: "Scope and a start date",
-            body: "Hi Priya \u2014 you\u2019ve had the proposal open a couple of times and I still haven\u2019t come back to you with a start date. I can put the scope and timing in front of you this week. Tuesday or Wednesday?",
-          },
+          headline: NORTHWIND.action,
+          why: NORTHWIND.because,
+          // The same records the WHY panel showed, in the same words. A
+          // citation list written separately is a list that drifts.
+          evidence: NORTHWIND_RECORDS.map((r) => r.label),
+          // The CRM's own amount on the deal, not an estimate derived from it.
+          atStake: NORTHWIND_VALUE,
+          // Selryn's draft, exactly as the interactive demo further down
+          // sends it to the compose box. One draft, two surfaces.
+          draft: NORTHWIND.draft,
         },
       },
       {
         id: "a4",
         delay: 900,
         action: "approve",
-        status: "Waiting for approval",
+        status: "Waiting for you",
         payload: {
-          label: "Awaiting human approval",
+          label: "Yours to edit, then approve",
           state: "awaiting",
-          note: "Nothing sends without a person",
+          note: "Nothing is addressed, scheduled or sent until you say so",
         },
       },
       {
         id: "a5",
         delay: 800,
         action: "approve",
-        status: "Approved by a human",
-        payload: { label: "Approved and scheduled", state: "approved" },
+        status: "Approved — ready for you to send",
+        payload: { label: "Approved, and waiting in your outbox", state: "approved" },
       },
     ],
     rail: {
-      label: "Why this action",
+      label: "Why this draft",
       fields: [
-        { key: "days_in_stage", value: "31", after: 0 },
-        { key: "stakeholder_gap", value: "Head of Growth", after: 3, tone: "risk" },
-        { key: "engagement", value: "Proposal opened 2x", after: 2, tone: "good" },
-        { key: "silence", value: "4 days, no outbound", after: 1, tone: "risk" },
-        { key: "stage_pattern", value: "Scope stalls here", after: 3 },
-        // The deal value as the CRM holds it. This row read "$28,560" long
-        // after the comment above recorded that the expected-revenue estimate
-        // had been dropped, so the same panel stated two different amounts
-        // for one deal.
+        { key: "picks_up", value: "the timings you promised", after: 0 },
+        { key: "overdue_by", value: `${NORTHWIND.daysOverdue} days`, after: 0, tone: "risk" as const },
+        { key: "addressed_to", value: NORTHWIND.contactName, after: 1 },
         {
-          key: "contract_value",
-          value: formatMoney(CLOUDMINT_VALUE, DEMO_CURRENCY),
+          key: "cites",
+          value: `${NORTHWIND_RECORDS.length} records`,
           after: 3,
-          tone: "good",
+          tone: "good" as const,
         },
-        { key: "approval", value: "human required", after: 4, tone: "pending" },
+        { key: "approval", value: "required · you", after: 4, tone: "pending" as const },
+        { key: "sent_by_selryn", value: "nothing", after: 5, tone: "good" as const },
       ],
       meter: {
-        label: "Confidence",
-        value: 82,
-        note: "Weighed across six signals on this deal",
-        after: 3,
+        label: "Ready for review",
+        value: 100,
+        note: "Drafted and waiting on you — this demo sends no email",
+        after: 5,
         tone: "good",
       },
     },
-    closing: "One action, with its evidence. What comes back is recorded — not won, and never counted as revenue",
-  }
+    closing:
+      "One draft, citing the records behind it. You edit and send it — the deal is still open, and nothing here is counted as revenue",
+  },
 ];
 
 /**
@@ -806,18 +781,21 @@ export function scenarioStatus(scenario: HeroScenario): {
   switch (scenario.id) {
     case "who":
       return {
-        label: "Today · ordered by what is overdue",
+        // No "Today". The strip used to read LIVE TODAY beside a pulsing
+        // green dot, over five invented deals — the two words a visitor is
+        // most likely to read as "this is somebody's real pipeline".
+        label: "Ordered by what is overdue",
         count: `${scenario.steps.filter((x) => x.action === "signal").length} of ${DEMO_PIPELINE.length} deals`,
       };
     case "why":
       return {
-        label: "Opening Cloudmint · the records behind it",
-        count: `${signals} of ${signals} signals`,
+        label: "Opening Northwind Studio · the records behind it",
+        count: `${signals} of ${signals} records`,
       };
     default:
       return {
-        label: "Recommended action · evidence attached",
-        count: "1 of 1 action",
+        label: "Draft for your review · evidence attached",
+        count: "1 of 1 draft",
       };
   }
 }
