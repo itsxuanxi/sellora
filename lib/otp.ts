@@ -18,11 +18,35 @@ export interface NormalizedIdentifier {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_RE = /^\+?\d{6,15}$/;
 
 /**
- * Accepts an email or a phone number (spaces/dashes/parens tolerated) and
- * returns the canonical form, or null if it's neither.
+ * E.164, which is what an SMS provider requires: a leading `+`, a country
+ * code that does not start with 0, and at most 15 digits in total.
+ *
+ * This used to be `/^\+?\d{6,15}$/` — the `+` optional. Two things followed
+ * from that, both bad and neither visible until someone tried to sign in:
+ *
+ *  - The number was the account key, so "4388557668" and "+14388557668"
+ *    were two different people. One human, two workspaces, and whichever
+ *    one they typed second looked like a brand-new account with none of
+ *    their data in it.
+ *  - Twilio rejects a number with no country code. The send threw, the
+ *    error was swallowed into "Could not send the code. Please try again."
+ *    and the code never arrived — on every attempt, forever, with nothing
+ *    on screen to suggest what was wrong.
+ */
+const PHONE_RE = /^\+[1-9]\d{6,14}$/;
+
+/** What we used to accept, kept only to tell the two failures apart. */
+const PHONE_MISSING_COUNTRY_CODE_RE = /^\d{6,15}$/;
+
+function stripPhonePunctuation(raw: string): string {
+  return raw.trim().replace(/[\s\-()]/g, "");
+}
+
+/**
+ * Accepts an email or an E.164 phone number (spaces/dashes/parens
+ * tolerated) and returns the canonical form, or null if it's neither.
  */
 export function normalizeIdentifier(raw: string): NormalizedIdentifier | null {
   const trimmed = raw.trim();
@@ -33,8 +57,21 @@ export function normalizeIdentifier(raw: string): NormalizedIdentifier | null {
       ? { value: email, channel: "email" }
       : null;
   }
-  const phone = trimmed.replace(/[\s\-()]/g, "");
+  const phone = stripPhonePunctuation(trimmed);
   return PHONE_RE.test(phone) ? { value: phone, channel: "phone" } : null;
+}
+
+/**
+ * Did they type a plausible phone number and leave the country code off?
+ *
+ * Only ever used to choose the error message. "Enter a valid email address
+ * or phone number" is useless to someone who entered their phone number and
+ * believes it is valid — it is, it just isn't dialable from anywhere else.
+ */
+export function phoneNeedsCountryCode(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.includes("@")) return false;
+  return PHONE_MISSING_COUNTRY_CODE_RE.test(stripPhonePunctuation(trimmed));
 }
 
 export function generateOtpCode(): string {

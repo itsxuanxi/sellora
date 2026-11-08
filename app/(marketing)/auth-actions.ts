@@ -20,6 +20,7 @@ import {
   OTP_MAX_ATTEMPTS,
   OTP_RESEND_SECONDS,
   OTP_TTL_MINUTES,
+  phoneNeedsCountryCode,
   type OtpChannel,
 } from "@/lib/otp";
 import { hashPassword, verifyPassword } from "@/lib/password";
@@ -89,6 +90,19 @@ export async function signIn(input: {
 // ── OTP (email / phone verification-code) sign-in ─────────────────────────
 
 /**
+ * Why we would not accept what they typed.
+ *
+ * A phone number with no country code is not a typo, so telling someone to
+ * "enter a valid phone number" sends them off to re-read digits that were
+ * right all along.
+ */
+function identifierError(raw: string): string {
+  return phoneNeedsCountryCode(raw)
+    ? "Add your country code — +1 416 555 0133, not 416 555 0133."
+    : "Enter a valid email address or phone number.";
+}
+
+/**
  * Sends a 6-digit sign-in code to an email address or phone number.
  * Email codes go through Resend when a key is configured; without one (and
  * for SMS, until a provider is wired up) the code is returned as `devCode`
@@ -101,7 +115,7 @@ export async function requestOtp(rawIdentifier: string): Promise<
   try {
     const identifier = normalizeIdentifier(rawIdentifier);
     if (!identifier) {
-      return { ok: false, error: "Enter a valid email address or phone number." };
+      return { ok: false, error: identifierError(rawIdentifier) };
     }
 
     const existing = await db.verificationCode.findUnique({
@@ -150,10 +164,24 @@ export async function requestOtp(rawIdentifier: string): Promise<
     }
 
     if (isSmsEnabled) {
-      await sendSms(
-        identifier.value,
-        `${code} is your Selryn sign-in code. It expires in ${OTP_TTL_MINUTES} minutes.`
-      );
+      try {
+        await sendSms(
+          identifier.value,
+          `${code} is your Selryn sign-in code. It expires in ${OTP_TTL_MINUTES} minutes.`
+        );
+      } catch (err) {
+        // The provider's own words go to the log, not to the visitor: they
+        // name the account and its plan. A Twilio trial, for instance, can
+        // only text numbers verified in its console and rejects every other
+        // one with 21608 — which read as "Could not send the code. Please
+        // try again." and invited the visitor to try again forever.
+        console.error("[otp] SMS send failed", err);
+        return {
+          ok: false,
+          error:
+            "We couldn't text that number. Check it, or sign in with your email address instead.",
+        };
+      }
       return { ok: true, data: { channel: "phone" } };
     }
     // No SMS provider configured. Never leak the code in production; steer
@@ -182,7 +210,7 @@ export async function verifyOtp(
   try {
     const identifier = normalizeIdentifier(rawIdentifier);
     if (!identifier) {
-      return { ok: false, error: "Enter a valid email address or phone number." };
+      return { ok: false, error: identifierError(rawIdentifier) };
     }
     const cleanCode = code.trim();
     if (!/^\d{6}$/.test(cleanCode)) {

@@ -62,12 +62,18 @@ function OtpSignIn() {
         setDevCode(result.data.devCode ?? null);
         setCode("");
         setCooldown(60);
+        // What actually happened, not what the channel usually means. The
+        // phone branch said "SMS provider not configured — shown below"
+        // unconditionally, so a deployment with Twilio working told every
+        // visitor it was not configured and pointed them at a code that was
+        // not on screen. Whether a code was delivered is exactly whether
+        // the server handed one back to display.
         toast.success(
-          result.data.channel === "email"
-            ? result.data.devCode
-              ? "Code generated (dev mode — shown below)"
-              : "Code sent — check your inbox"
-            : "Code generated (SMS provider not configured — shown below)"
+          result.data.devCode
+            ? "Code generated (no delivery service here — shown below)"
+            : result.data.channel === "email"
+              ? "Code sent — check your inbox"
+              : "Code sent — check your phone"
         );
       } else {
         toast.error(result.error);
