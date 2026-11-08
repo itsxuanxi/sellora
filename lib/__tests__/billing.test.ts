@@ -3,11 +3,19 @@ import assert from "node:assert/strict";
 import {
   billingMode,
   eventIsCurrentSubscription,
+  formatPrice,
   isStripeLive,
   priceIdFor,
   priceMatchesPublished,
 } from "@/lib/billing";
-import { FREE_PLAN, PLAN_TIERS } from "@/lib/pricing";
+import {
+  CURRENCY,
+  CURRENCY_PREFIX,
+  FREE_PLAN,
+  PLAN_TIERS,
+  formatDollars,
+  formatDollarsExact,
+} from "@/lib/pricing";
 
 /**
  * Billing is the one part of the product where a bug takes money, so the
@@ -67,7 +75,7 @@ test("a Stripe price that matches the published one is accepted", () => {
   const result = priceMatchesPublished(
     {
       unit_amount: starter.monthlyCents,
-      currency: "usd",
+      currency: CURRENCY,
       recurring: { interval: "month" },
     },
     { cents: starter.monthlyCents, interval: "month" }
@@ -81,7 +89,7 @@ test("a Stripe price edited in the dashboard is refused, not charged", () => {
   // product could have.
   const starter = PLAN_TIERS.find((t) => t.id === "starter")!;
   const result = priceMatchesPublished(
-    { unit_amount: starter.monthlyCents + 5000, currency: "usd", recurring: { interval: "month" } },
+    { unit_amount: starter.monthlyCents + 5000, currency: CURRENCY, recurring: { interval: "month" } },
     { cents: starter.monthlyCents, interval: "month" }
   );
   assert.equal(result.ok, false);
@@ -92,7 +100,7 @@ test("a Stripe price edited in the dashboard is refused, not charged", () => {
 test("a monthly price configured against the yearly slot is refused", () => {
   const starter = PLAN_TIERS.find((t) => t.id === "starter")!;
   const result = priceMatchesPublished(
-    { unit_amount: starter.yearlyCents, currency: "usd", recurring: { interval: "month" } },
+    { unit_amount: starter.yearlyCents, currency: CURRENCY, recurring: { interval: "month" } },
     { cents: starter.yearlyCents, interval: "year" }
   );
   assert.equal(result.ok, false);
@@ -100,7 +108,7 @@ test("a monthly price configured against the yearly slot is refused", () => {
 
 test("a price in another currency is refused", () => {
   const result = priceMatchesPublished(
-    { unit_amount: 9900, currency: "eur", recurring: { interval: "month" } },
+    { unit_amount: 9900, currency: "usd", recurring: { interval: "month" } },
     { cents: 9900, interval: "month" }
   );
   assert.equal(result.ok, false);
@@ -108,7 +116,7 @@ test("a price in another currency is refused", () => {
 
 test("a one-off price in a subscription slot is refused", () => {
   const result = priceMatchesPublished(
-    { unit_amount: 9900, currency: "usd", recurring: null },
+    { unit_amount: 9900, currency: CURRENCY, recurring: null },
     { cents: 9900, interval: "month" }
   );
   assert.equal(result.ok, false);
@@ -194,4 +202,48 @@ test("free is not a self-serve checkout tier", () => {
     !PLAN_TIERS.some((t) => t.id === "free"),
     "free must not appear among the purchasable tiers"
   );
+});
+
+// ── Currency ──────────────────────────────────────────────────────────────
+//
+// The charge and the number on the page have to be the same money. They are
+// produced by different code — a Stripe line item on one side, a formatter on
+// the other — so nothing but a test keeps them in step.
+
+test("every published price is displayed in the currency we charge", () => {
+  assert.equal(CURRENCY, "cad");
+  assert.equal(CURRENCY_PREFIX, "CA$");
+  for (const tier of PLAN_TIERS) {
+    if (tier.customPrice || tier.monthlyCents === 0) continue;
+    for (const shown of [
+      formatDollars(tier.monthlyCents),
+      formatDollars(tier.yearlyCents),
+      formatDollarsExact(tier.yearlyCents / 12),
+      formatPrice(tier.monthlyCents),
+    ]) {
+      assert.ok(
+        shown.startsWith(CURRENCY_PREFIX),
+        `${tier.id} is shown as "${shown}", which does not say which dollars`
+      );
+      assert.ok(
+        !/^\$/.test(shown),
+        `${tier.id} is shown as "${shown}" — a bare $ reads as USD`
+      );
+    }
+  }
+});
+
+test("a Stripe price in the wrong currency never reaches a customer", () => {
+  const starter = PLAN_TIERS.find((t) => t.id === "starter")!;
+  // Same number, wrong money. CA$99 and US$99 differ by about a third, so
+  // this has to fail on currency alone.
+  const result = priceMatchesPublished(
+    {
+      unit_amount: starter.monthlyCents,
+      currency: "usd",
+      recurring: { interval: "month" },
+    },
+    { cents: starter.monthlyCents, interval: "month" }
+  );
+  assert.equal(result.ok, false);
 });

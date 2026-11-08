@@ -288,16 +288,32 @@ export const YEARLY_SAVING_PERCENT = (() => {
 })();
 
 /** "$99" / "$2,990" — whole dollars, no trailing ".00". */
+/**
+ * The currency Selryn charges in, in one place.
+ *
+ * Every published figure, every Stripe line item and the check that the two
+ * agree all read from here. The alternative - a literal in the formatter, a
+ * second one in the Checkout call, a third in the agreement check - is how a
+ * site ends up advertising one number and charging another, which is the
+ * single most expensive class of bug this file can produce.
+ *
+ * Canadian dollars. The prefix is written out rather than left as a bare "$"
+ * because an unqualified dollar sign reads as USD to most of the web, and
+ * CA$99 and US$99 are not the same price.
+ */
+export const CURRENCY = "cad";
+export const CURRENCY_PREFIX = "CA$";
+
 export function formatDollars(cents: number): string {
-  return `$${(cents / 100).toLocaleString("en-US", {
+  return `${CURRENCY_PREFIX}${(cents / 100).toLocaleString("en-US", {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   })}`;
 }
 
-/** "$82.50" — always two decimals, for the yearly-to-monthly equivalent. */
+/** "CA$82.50" — always two decimals, for the yearly-to-monthly equivalent. */
 export function formatDollarsExact(cents: number): string {
-  return `$${(cents / 100).toLocaleString("en-US", {
+  return `${CURRENCY_PREFIX}${(cents / 100).toLocaleString("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;

@@ -11,7 +11,7 @@ import {
   priceMatchesPublished,
   type BillingInterval,
 } from "@/lib/billing";
-import type { PaidPlanId } from "@/lib/pricing";
+import { CURRENCY, type PaidPlanId } from "@/lib/pricing";
 import { db } from "@/lib/db";
 import { actionError, type ActionResult } from "@/lib/types";
 
@@ -161,7 +161,7 @@ export async function startCheckout(
           : {
               quantity: 1,
               price_data: {
-                currency: "usd",
+                currency: CURRENCY,
                 unit_amount: amount,
                 recurring: { interval },
                 product_data: {

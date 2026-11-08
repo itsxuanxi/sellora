@@ -3,6 +3,8 @@ import Stripe from "stripe";
 import type { Organization } from "@prisma/client";
 import { db } from "@/lib/db";
 import {
+  CURRENCY,
+  CURRENCY_PREFIX,
   FREE_PLAN,
   PLAN_TIERS,
   type PaidPlanId,
@@ -223,8 +225,11 @@ export function priceMatchesPublished(
       reason: `Stripe has ${price.unit_amount ?? "no"} cents for this price and Selryn publishes ${expected.cents}`,
     };
   }
-  if (price.currency !== "usd") {
-    return { ok: false, reason: `Stripe has this price in ${price.currency}, not usd` };
+  if (price.currency !== CURRENCY) {
+    return {
+      ok: false,
+      reason: `Stripe has this price in ${price.currency}, not ${CURRENCY}`,
+    };
   }
   if (price.recurring?.interval !== expected.interval) {
     return {
@@ -284,7 +289,7 @@ export function planOf(org: Organization): PlanDef {
 }
 
 export function formatPrice(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`;
+  return `${CURRENCY_PREFIX}${(cents / 100).toFixed(2)}`;
 }
 
 /** Checks a plan limit before creating a resource. Returns an error string or null. */
