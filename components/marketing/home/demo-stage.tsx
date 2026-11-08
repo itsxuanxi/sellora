@@ -2,6 +2,7 @@
 
 import { Check, CircleDashed, Pencil, Radio, Sparkles, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DEMO_CURRENCY } from "@/components/marketing/home/product-demo-data";
 import { formatMoney } from "@/lib/revenue/money";
 import { useCountUp } from "@/components/marketing/home/use-count-up";
 import {
@@ -132,8 +133,9 @@ export function DemoStage({
  * is the largest thing in the frame and it is attached to a name.
  */
 function StageHeader({ scenario }: { scenario: HeroScenario }) {
-  const { company, dealValue, stage, owner, amountLabel } = scenario.subject;
-  const amount = dealValue > 0 ? formatMoney(dealValue, "USD") : amountLabel;
+  const { company, dealValue, stage, owner, amountLabel, valueLabel } =
+    scenario.subject;
+  const amount = dealValue > 0 ? formatMoney(dealValue, DEMO_CURRENCY) : amountLabel;
 
   return (
     <div className="flex items-start justify-between gap-4 border-b border-[var(--mkt-line)] pb-3">
@@ -156,7 +158,7 @@ function StageHeader({ scenario }: { scenario: HeroScenario }) {
             {amount}
           </p>
           <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--mkt-muted)]">
-            {dealValue > 0 ? "Deal value" : "Open value"}
+            {valueLabel ?? (dealValue > 0 ? "Deal value" : "Open value")}
           </p>
         </div>
       )}
@@ -536,7 +538,7 @@ function StepBody({
           )}
           {step.payload.atStake != null && (
             <p className="mt-2.5 border-t border-[var(--mkt-brand)]/20 pt-2.5 text-[13px] font-medium text-[var(--mkt-ink)]">
-              {formatMoney(step.payload.atStake, "USD")} deal value, per your CRM
+              {formatMoney(step.payload.atStake, DEMO_CURRENCY)} deal value, per your CRM
             </p>
           )}
         </div>
@@ -690,7 +692,7 @@ function MetricRow({
   tone: "good" | "risk";
 }) {
   const value = useCountUp(shown ? to : from, { reduced });
-  const display = prefix === "$" ? formatMoney(value, "USD") : `${value}${suffix ?? ""}`;
+  const display = prefix === "$" ? formatMoney(value, DEMO_CURRENCY) : `${value}${suffix ?? ""}`;
 
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--mkt-line)] bg-[var(--mkt-surface)] px-3.5 py-3">

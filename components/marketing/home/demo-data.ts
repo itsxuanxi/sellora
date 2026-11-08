@@ -28,7 +28,24 @@
  */
 
 import { rankFollowUps } from "@/lib/followup/rules";
-import { DEMO_PIPELINE } from "@/components/marketing/home/product-demo-data";
+import {
+  DEMO_CURRENCY,
+  DEMO_PIPELINE,
+  demoDealValue,
+} from "@/components/marketing/home/product-demo-data";
+import { formatMoney } from "@/lib/revenue/money";
+
+/**
+ * Cloudmint's amount, read off the pipeline the demo below the hero renders.
+ *
+ * The hero shows this deal on two of its stages and the pipeline list shows
+ * it among five. Reading it here is what keeps those agreeing: change the
+ * figure in DEMO_PIPELINE and every surface moves with it, which is not true
+ * of a number typed into each one.
+ *
+ * CA$1,500 a month on a twelve-month term, hence the header label.
+ */
+const CLOUDMINT_VALUE = demoDealValue("d_cloudmint");
 
 export const DEMO_DATA_NOTE = "Sample data shown for illustration";
 
@@ -411,6 +428,14 @@ export interface HeroScenario {
     owner?: string;
     /** Right-hand figure when there is no single deal value to show. */
     amountLabel?: string;
+    /**
+     * What the figure above it is, when "deal value" is not specific enough.
+     *
+     * Cloudmint's amount is a twelve-month contract value, and the rail
+     * directly below states that term. Labelling the figure says which of the
+     * two numbers a reader is looking at without making them do the division.
+     */
+    valueLabel?: string;
   };
   steps: DemoStep[];
   /** The structured record the steps are writing into. */
@@ -528,9 +553,10 @@ export const HERO_SCENARIOS: HeroScenario[] = [
     panelLabel: "Signal monitor · Cloudmint",
     subject: {
       company: "Cloudmint",
-      dealValue: 42_000,
+      dealValue: CLOUDMINT_VALUE,
       stage: "Pricing",
       owner: "Dana Whitfield",
+      valueLabel: "12-month contract value",
     },
     steps: [
       {
@@ -664,9 +690,10 @@ export const HERO_SCENARIOS: HeroScenario[] = [
     panelLabel: "Recommended action · Cloudmint",
     subject: {
       company: "Cloudmint",
-      dealValue: 42_000,
+      dealValue: CLOUDMINT_VALUE,
       stage: "Pricing",
       owner: "Dana Whitfield",
+      valueLabel: "12-month contract value",
     },
     steps: [
       {
@@ -705,7 +732,7 @@ export const HERO_SCENARIOS: HeroScenario[] = [
           // same figure times a stage baseline — captioned "of expected
           // revenue at stake", which put an estimate of an estimate under the
           // one real number on the panel.
-          atStake: 42_000,
+          atStake: CLOUDMINT_VALUE,
           draft: {
             subject: "Scope and a start date",
             body: "Hi Priya \u2014 you\u2019ve had the proposal open a couple of times and I still haven\u2019t come back to you with a start date. I can put the scope and timing in front of you this week. Tuesday or Wednesday?",
@@ -739,7 +766,16 @@ export const HERO_SCENARIOS: HeroScenario[] = [
         { key: "engagement", value: "Proposal opened 2x", after: 2, tone: "good" },
         { key: "silence", value: "4 days, no outbound", after: 1, tone: "risk" },
         { key: "stage_pattern", value: "Scope stalls here", after: 3 },
-        { key: "at_stake", value: "$28,560", after: 3, tone: "good" },
+        // The deal value as the CRM holds it. This row read "$28,560" long
+        // after the comment above recorded that the expected-revenue estimate
+        // had been dropped, so the same panel stated two different amounts
+        // for one deal.
+        {
+          key: "contract_value",
+          value: formatMoney(CLOUDMINT_VALUE, DEMO_CURRENCY),
+          after: 3,
+          tone: "good",
+        },
         { key: "approval", value: "human required", after: 4, tone: "pending" },
       ],
       meter: {

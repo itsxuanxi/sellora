@@ -49,14 +49,23 @@ export interface DemoDealCard extends FollowUpItem {
  */
 const NO_REFS: FollowUpItem["evidence"] = [];
 
+/**
+ * The currency every figure on the homepage is quoted in.
+ *
+ * One constant rather than a string on each deal, because the same number is
+ * rendered by two different components — the hero panel and the pipeline list
+ * below it — and a figure shown twice must not be shown in two currencies.
+ */
+export const DEMO_CURRENCY = "CAD";
+
 export const DEMO_PIPELINE: DemoDealCard[] = [
   {
     opportunityId: "d_northwind",
     accountName: "Northwind Studio",
     contactName: "Priya Raman",
     contactRole: "Head of Marketing",
-    amount: 18_000,
-    currency: "USD",
+    amount: 9_500,
+    currency: DEMO_CURRENCY,
     stage: "Proposal",
     stageKey: "PROPOSAL",
     lastActivityAt: null,
@@ -78,8 +87,8 @@ export const DEMO_PIPELINE: DemoDealCard[] = [
     accountName: "Cloudmint",
     contactName: "Maya Chen",
     contactRole: "VP Finance",
-    amount: 42_000,
-    currency: "USD",
+    amount: 18_000,
+    currency: DEMO_CURRENCY,
     stage: "Proposal",
     stageKey: "PROPOSAL",
     lastActivityAt: null,
@@ -101,8 +110,8 @@ export const DEMO_PIPELINE: DemoDealCard[] = [
     accountName: "Brightcart",
     contactName: "Emily Tran",
     contactRole: "COO",
-    amount: 65_000,
-    currency: "USD",
+    amount: 28_000,
+    currency: DEMO_CURRENCY,
     stage: "Meeting",
     stageKey: "MEETING",
     lastActivityAt: null,
@@ -124,8 +133,8 @@ export const DEMO_PIPELINE: DemoDealCard[] = [
     accountName: "Kanari HR",
     contactName: "James Whitfield",
     contactRole: "Founder",
-    amount: 8_500,
-    currency: "USD",
+    amount: 4_800,
+    currency: DEMO_CURRENCY,
     stage: "Qualifying",
     stageKey: "QUALIFYING",
     lastActivityAt: null,
@@ -147,8 +156,8 @@ export const DEMO_PIPELINE: DemoDealCard[] = [
     accountName: "Ledgerly",
     contactName: "Sofia Herrera",
     contactRole: "Head of Sales",
-    amount: 30_000,
-    currency: "USD",
+    amount: 12_000,
+    currency: DEMO_CURRENCY,
     stage: "Negotiation",
     stageKey: "NEGOTIATION",
     lastActivityAt: null,
@@ -209,3 +218,25 @@ export const DEMO_EVIDENCE: Record<string, DemoEvidence[]> = {
 export const BY_DEAL_VALUE = [...DEMO_PIPELINE].sort(
   (a, b) => (b.amount ?? 0) - (a.amount ?? 0)
 );
+
+/**
+ * One deal, read rather than retyped.
+ *
+ * The hero carousel follows Cloudmint through its stages and the pipeline
+ * demo below lists it among five. Those are two components showing one
+ * record, so both read the figure from here. A visitor who scrolls from the
+ * hero to the list sees the same deal worth the same amount, which is the
+ * only reason to demo a named deal instead of a generic one.
+ */
+export function demoDeal(opportunityId: string): DemoDealCard {
+  const deal = DEMO_PIPELINE.find((d) => d.opportunityId === opportunityId);
+  if (!deal) {
+    throw new Error(`No demo deal "${opportunityId}" in DEMO_PIPELINE.`);
+  }
+  return deal;
+}
+
+/** The amount, in whole currency units. Demo deals always carry one. */
+export function demoDealValue(opportunityId: string): number {
+  return demoDeal(opportunityId).amount ?? 0;
+}

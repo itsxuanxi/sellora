@@ -12,9 +12,14 @@ import {
 } from "@/components/marketing/home/demo-data";
 import { sequenceDuration } from "@/components/marketing/home/use-demo-sequence";
 import {
+  BY_DEAL_VALUE,
+  DEMO_CURRENCY,
   DEMO_EVIDENCE,
   DEMO_PIPELINE,
+  demoDealValue,
 } from "@/components/marketing/home/product-demo-data";
+import { rankFollowUps } from "@/lib/followup/rules";
+import { formatMoney } from "@/lib/revenue/money";
 
 // The demo is marketing copy that makes arithmetic claims on screen. These
 // guard the claims, not the styling.
@@ -385,4 +390,118 @@ test("no marketing surface resurrects the vocabulary the product dropped", () =>
   ]) {
     assert.ok(!everything.includes(banned), `marketing copy says "${banned}" again`);
   }
+});
+
+// ── The figures, and the two surfaces that both show them ─────────────────
+//
+// The hero follows Cloudmint through its stages; the pipeline demo below
+// lists the same deal among five. Those are separate components, so the only
+// thing stopping them quoting different amounts for one deal is that they
+// read the same record. These say so out loud.
+
+test("the hero and the pipeline list quote one amount for one deal", () => {
+  const cloudmint = demoDealValue("d_cloudmint");
+
+  const heroStages = HERO_SCENARIOS.filter((s) => s.subject.company === "Cloudmint");
+  assert.ok(heroStages.length > 0, "the hero no longer shows Cloudmint at all");
+
+  for (const stage of heroStages) {
+    assert.equal(
+      stage.subject.dealValue,
+      cloudmint,
+      `hero stage "${stage.id}" shows a different amount than the pipeline list does`
+    );
+  }
+
+  // The same deal inside the recommendation step, which prints its own figure.
+  for (const stage of heroStages) {
+    for (const step of stage.steps) {
+      const atStake = (step.payload as { atStake?: number }).atStake;
+      if (atStake != null) {
+        assert.equal(
+          atStake,
+          cloudmint,
+          `hero stage "${stage.id}" puts a different amount in its recommendation`
+        );
+      }
+    }
+  }
+
+  // And in the rails, which print formatted strings rather than numbers. Any
+  // money figure there must be this deal's, not a figure of its own.
+  for (const stage of heroStages) {
+    for (const field of stage.rail.fields) {
+      if (!/\d/.test(field.value) || !/[$€£]/.test(field.value)) continue;
+      assert.equal(
+        field.value,
+        formatMoney(cloudmint, DEMO_CURRENCY),
+        `hero stage "${stage.id}" rail row "${field.key}" states its own amount`
+      );
+    }
+  }
+});
+
+test("every demo amount is quoted in one currency, shown as CA$", () => {
+  for (const deal of DEMO_PIPELINE) {
+    assert.equal(
+      deal.currency,
+      DEMO_CURRENCY,
+      `${deal.accountName} is quoted in ${deal.currency}, so one list would mix currencies`
+    );
+    assert.ok(
+      formatMoney(deal.amount ?? 0, deal.currency).startsWith("CA$"),
+      `${deal.accountName} does not render as CA$`
+    );
+  }
+});
+
+test("the figure beside a contract value says which figure it is", () => {
+  // CA$18,000 is twelve months at CA$1,500, and the rail states the term.
+  // Labelling the header "deal value" left a reader to work out which of the
+  // two numbers they were looking at.
+  for (const stage of HERO_SCENARIOS) {
+    const term = stage.rail.fields.find((f) => f.key === "contract_term");
+    if (!term) continue;
+    assert.match(
+      term.value,
+      /12 months/,
+      `hero stage "${stage.id}" no longer states a twelve-month term`
+    );
+    assert.equal(
+      stage.subject.valueLabel,
+      "12-month contract value",
+      `hero stage "${stage.id}" shows a contract term but labels its figure something else`
+    );
+  }
+});
+
+// ── The two orderings the demo switches between ───────────────────────────
+
+test("the pipeline opens in the order a CRM would show it: biggest first", () => {
+  const amounts = BY_DEAL_VALUE.map((d) => d.amount ?? 0);
+  assert.deepEqual(
+    amounts,
+    [...amounts].sort((a, b) => b - a),
+    "the starting list is not sorted by amount, descending"
+  );
+  assert.deepEqual(
+    BY_DEAL_VALUE.map((d) => d.accountName),
+    ["Brightcart", "Cloudmint", "Ledgerly", "Northwind Studio", "Kanari HR"]
+  );
+});
+
+test("the reorder puts the overdue commitment first, not the biggest deal", () => {
+  // This is the claim the whole demo exists to make, so it is asserted
+  // against rankFollowUps — the product's own ranker — rather than a copy.
+  const ranked = rankFollowUps(DEMO_PIPELINE);
+
+  assert.equal(
+    ranked[0].accountName,
+    "Northwind Studio",
+    "the deal with a missed commitment is no longer ranked first"
+  );
+  assert.ok(
+    (ranked[0].amount ?? 0) < (BY_DEAL_VALUE[0].amount ?? 0),
+    "the top-ranked deal is also the biggest, so the reorder demonstrates nothing"
+  );
 });
