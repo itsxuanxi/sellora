@@ -591,7 +591,7 @@ test("the pipeline opens in the order a CRM would show it: biggest first", () =>
   );
   assert.deepEqual(
     BY_DEAL_VALUE.map((d) => d.accountName),
-    ["Brightcart", "Cloudmint", "Ledgerly", "Northwind Studio", "Kanari HR"]
+    ["Brightcart", "Northwind Studio", "Cloudmint", "Ledgerly", "Kanari HR"]
   );
 });
 

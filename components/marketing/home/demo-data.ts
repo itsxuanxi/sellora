@@ -43,10 +43,11 @@ import {
  * together themselves, which is work, and the first thing a visitor stops
  * doing.
  *
- * Northwind rather than the biggest deal on purpose. It is CA$9,500 and it
- * sits fourth by value, so a hero built on it is making the argument the
- * product exists to make: the deal that needs you today is not the one your
- * CRM puts at the top.
+ * Northwind rather than the biggest deal on purpose. Brightcart is larger
+ * and sits third once the rules have run, so a hero built on Northwind is
+ * making the argument the product exists to make: the deal that needs you
+ * today is not the one your CRM puts at the top. The figure itself comes
+ * from DEMO_PIPELINE, so moving it there moves it here.
  */
 const NORTHWIND = demoDeal("d_northwind");
 const NORTHWIND_VALUE = NORTHWIND.amount ?? 0;
