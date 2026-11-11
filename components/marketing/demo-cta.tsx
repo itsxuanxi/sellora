@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Link, usePathname } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 /**
@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
  * page still has a way back to the top of the form.
  */
 export function NavDemoCta({ className }: { className?: string }) {
+  const t = useTranslations("nav");
   const pathname = usePathname();
   const active = pathname === "/request-demo";
 
@@ -35,7 +36,7 @@ export function NavDemoCta({ className }: { className?: string }) {
         className
       )}
     >
-      Book a demo
+      {t("bookDemo")}
     </Link>
   );
 }

@@ -13,7 +13,7 @@ import {
   type DemoRequestInput,
   type FieldErrors,
 } from "@/lib/marketing/demo-request";
-import { submitDemoRequest } from "@/app/(marketing)/request-demo/actions";
+import { submitDemoRequest } from "@/app/(marketing)/[locale]/request-demo/actions";
 
 /**
  * The demo request form.

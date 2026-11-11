@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Archivo_Narrow, Geist, Geist_Mono } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Toaster } from "@/components/ui/sonner";
+import { getLocale } from "next-intl/server";
 import { isClerkEnabled } from "@/lib/flags";
 import "./globals.css";
 
@@ -38,13 +39,18 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // The public site is served in English and French, so the document cannot
+  // declare one of them permanently. Everything behind sign-in resolves to
+  // the default, which is English, because only marketing is translated.
+  const locale = await getLocale();
+
   const page = (
-    <html lang="en">
+    <html lang={locale}>
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${brandNarrow.variable} font-sans`}
       >

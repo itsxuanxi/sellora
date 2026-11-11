@@ -1,0 +1,27 @@
+{
+  "nav": {
+    "home": "Accueil Selryn",
+    "product": "Produit",
+    "howItWorks": "Comment ça marche",
+    "pricing": "Tarifs",
+    "bookDemo": "Réserver une démo",
+    "tryDemo": "Essayer la démo",
+    "signIn": "Se connecter",
+    "dashboard": "Tableau de bord",
+    "startFree": "Commencer gratuitement",
+    "openMenu": "Ouvrir le menu",
+    "closeMenu": "Fermer le menu"
+  },
+  "footer": {
+    "navLabel": "Pied de page",
+    "product": "Produit",
+    "tryDemo": "Essayer la démo",
+    "bookDemo": "Réserver une démo",
+    "pricing": "Tarifs",
+    "security": "Sécurité",
+    "privacy": "Confidentialité",
+    "terms": "Conditions",
+    "contact": "Contact",
+    "rights": "© {year} Selryn"
+  }
+}

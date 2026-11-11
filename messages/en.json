@@ -1,0 +1,27 @@
+{
+  "nav": {
+    "home": "Selryn home",
+    "product": "Product",
+    "howItWorks": "How it works",
+    "pricing": "Pricing",
+    "bookDemo": "Book a demo",
+    "tryDemo": "Try the demo",
+    "signIn": "Sign in",
+    "dashboard": "Dashboard",
+    "startFree": "Start free",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
+  },
+  "footer": {
+    "navLabel": "Footer",
+    "product": "Product",
+    "tryDemo": "Try the demo",
+    "bookDemo": "Book a demo",
+    "pricing": "Pricing",
+    "security": "Security",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "contact": "Contact",
+    "rights": "© {year} Selryn"
+  }
+}
