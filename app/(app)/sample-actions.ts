@@ -10,6 +10,9 @@ import { clearSampleData, seedSampleData } from "@/lib/sample-data";
 function revalidateEverything() {
   for (const path of [
     "/dashboard",
+    "/discovery",
+    "/next-actions",
+    "/today",
     "/opportunities",
     "/outcomes",
     "/recovery",

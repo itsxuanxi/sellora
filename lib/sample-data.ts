@@ -27,6 +27,7 @@ import { randomUUID } from "node:crypto";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { computeOpportunityScore } from "@/lib/revenue/opportunity-score";
 import { expectedRevenue } from "@/lib/revenue/money";
+import { seedSampleBuyers } from "@/lib/intent/sample-buyers";
 import { SIGNAL_TTL_DAYS, type SignalType } from "@/lib/intent/config";
 import {
   CONFIDENCE_SCORE as CONFIDENCE_SCORES,
@@ -1000,6 +1001,10 @@ export async function seedSampleData(
       },
     });
   }));
+  // Buyers nobody has contacted yet, then a real-engine score for every sample
+  // account — the Buyer Intent dashboard reads these.
+  await seedSampleBuyers(db, orgId, sampleSource.id);
+
   await db.organization.update({
     where: { id: orgId },
     data: { sampleSeededAt: new Date() },

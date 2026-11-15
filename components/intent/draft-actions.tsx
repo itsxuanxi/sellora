@@ -38,7 +38,7 @@ export function DraftActions({
   draft,
 }: {
   accountId: string;
-  campaignId: string;
+  campaignId: string | null;
   draft: DraftLike | null;
 }) {
   const router = useRouter();
@@ -48,10 +48,6 @@ export function DraftActions({
   const [body, setBody] = useState(draft?.body ?? "");
 
   function handleGenerate() {
-    if (!campaignId) {
-      toast.error("This company isn't linked to a campaign yet.");
-      return;
-    }
     startTransition(async () => {
       const result = await generateDraft(campaignId, accountId);
       if (!result.ok) {
@@ -106,7 +102,7 @@ export function DraftActions({
 
   if (!draft) {
     return (
-      <Button size="sm" onClick={handleGenerate} disabled={pending}>
+      <Button size="sm" onClick={handleGenerate} disabled={pending} data-tour="draft-outreach">
         <Sparkles className="size-4" />
         {pending ? "Drafting…" : "Draft Outreach"}
       </Button>
@@ -136,7 +132,12 @@ export function DraftActions({
           <Pencil className="size-3.5" />
           Preview
         </Button>
-        <Button size="sm" onClick={handleApprove} disabled={pending || draft.insufficientEvidence}>
+        <Button
+          size="sm"
+          onClick={handleApprove}
+          disabled={pending || draft.insufficientEvidence}
+          data-tour="approve-send"
+        >
           <Check className="size-3.5" />
           Approve &amp; Send
         </Button>

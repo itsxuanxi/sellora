@@ -24,6 +24,7 @@ import { getFollowUps } from "@/lib/followup/queries";
 function revalidate() {
   revalidatePath("/dashboard");
   revalidatePath("/follow-ups");
+  revalidatePath("/today");
 }
 
 // Derived from RULE_ORDER rather than listed again. A hand-written copy of

@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   // brand up into "Request a Demo | Selryn · Selryn".
   title: { absolute: "Request a Demo | Selryn" },
   description:
-    "Tell us how your agency's proposals run today, and we will walk through what Selryn would have caught on them.",
+    "Tell us how your sales team finds and prioritises buyers today, and we will walk through what Selryn would surface from your own data.",
 };
 
 /**
@@ -27,8 +27,8 @@ export const metadata: Metadata = {
  */
 
 const POINTS = [
-  "A walkthrough of your own follow-up process, not a slide deck",
-  "What Selryn would have flagged on your proposals, and on what evidence",
+  "A walkthrough of how your team prioritises buyers today, not a slide deck",
+  "Which of your accounts Selryn would have ranked first, and on what evidence",
   "A straight answer on what is built, what needs setting up, and what is not written yet",
 ];
 
@@ -39,15 +39,13 @@ const POINTS = [
  * strip of invented marks is the exact kind of claim this product is built to
  * argue against. Saying who it is built for is true and costs nothing.
  */
-// Kinds of agency, not a list of every market that might buy. "B2B SaaS,
-// Sales Teams, Revenue Operations, Agencies" named four audiences, three of
-// which the product is not aimed at, and a reader who is none of the first
-// three stops reading before the fourth.
+// Roles, not industries: the product is for whoever decides which accounts to
+// work, in whatever B2B market they sell.
 const AUDIENCE = [
-  "Design & brand",
-  "Marketing & growth",
-  "Development & product",
-  "Consulting",
+  "Founder-led sales",
+  "Sales leaders",
+  "Account executives",
+  "Revenue operations",
 ];
 
 export default function RequestDemoPage() {
@@ -73,14 +71,14 @@ export default function RequestDemoPage() {
           </p>
 
           <h1 className="mt-5 text-balance text-[2.4rem] font-medium leading-[1.08] tracking-tight text-[var(--mkt-ink)] sm:text-[2.9rem] lg:text-[3.1rem]">
-            Tell us which proposals go quiet on you.
+            Tell us how you pick who to contact.
           </h1>
 
           <p className="mt-6 text-pretty text-[16.5px] leading-relaxed text-[var(--mkt-muted)]">
-            Describe how your pitches and proposals actually run today, and
-            we&apos;ll walk through what Selryn would have caught on them
-            &mdash; which ones it would have flagged, on what evidence, and
-            what it would have suggested you send.
+            Describe how your team finds and prioritises buyers today, and
+            we&apos;ll walk through what Selryn would surface from your own
+            data &mdash; which companies it would rank first, on what
+            evidence, and what it would suggest you do next.
           </p>
 
           <p className="mt-4 text-pretty text-[15px] leading-relaxed text-[var(--mkt-ink)]">
@@ -117,7 +115,7 @@ export default function RequestDemoPage() {
 
           <div className="mt-10 border-t border-[var(--mkt-line)] pt-6">
             <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--mkt-muted)]">
-              Built for small B2B agencies
+              Built for B2B sales teams
             </p>
             <p className="mt-3 text-[14px] leading-relaxed text-[var(--mkt-muted)]">
               {AUDIENCE.join(" · ")}

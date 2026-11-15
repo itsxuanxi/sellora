@@ -5,7 +5,7 @@ import { SandboxEntry } from "@/components/marketing/sandbox-entry";
 export const metadata: Metadata = {
   title: "Try the demo",
   description:
-    "Follow one deal from an unanswered proposal to a booked meeting, in a private sandbox running the real product on a sample agency pipeline. No sign-up, nothing sent.",
+    "Explore ranked buyers, the evidence behind each score and the recommended next action, in a private sandbox running the real product on sample data. No sign-up, nothing sent.",
 };
 
 /**
@@ -21,23 +21,23 @@ export const metadata: Metadata = {
 const STAGES = [
   {
     n: "01",
-    phase: "Detect",
-    body: "Find the deal that went quiet after its proposal.",
+    phase: "Discover",
+    body: "See which sample companies match the ideal customer profile.",
   },
   {
     n: "02",
-    phase: "Decide",
-    body: "Read the emails and records that say why it needs attention.",
+    phase: "Prioritise",
+    body: "Read the dated evidence behind each intent score, observed or inferred.",
   },
   {
     n: "03",
     phase: "Act",
-    body: "Edit the draft, then approve it yourself.",
+    body: "Review who to contact and when, then edit and approve a draft.",
   },
   {
     n: "04",
     phase: "Learn",
-    body: "Log what the buyer did next, and watch the advice change.",
+    body: "Mark what was relevant, so you can see which signals lead to meetings.",
   },
 ];
 
@@ -55,15 +55,15 @@ export default function DemoPage() {
         </p>
 
         <h1 className="mt-7 text-balance text-[2.75rem] font-medium leading-[1.04] tracking-[-0.02em] sm:text-[3.4rem] lg:text-[3.9rem]">
-          Follow one deal from an unanswered proposal
-          <span className="text-primary"> to a booked meeting.</span>
+          See which buyers are showing
+          <span className="text-primary"> real intent, and why.</span>
         </h1>
 
         <p className="mt-7 max-w-2xl text-pretty text-[17px] leading-[1.65] text-muted-foreground">
-          A sample agency pipeline, with the real product on top of it. See
-          how Selryn spots a proposal nobody answered, shows the records behind
-          it, drafts the follow-up for your approval, and records what the
-          client does next.
+          Fourteen sample companies, scored by the real product. See how Selryn
+          ranks them, shows the dated evidence behind each score, separates
+          what was observed from what was inferred, and drafts outreach for
+          your approval.
         </p>
 
         <div className="mt-10">
@@ -71,7 +71,7 @@ export default function DemoPage() {
         </div>
 
         <p className="mt-6 text-[13.5px] leading-relaxed text-muted-foreground">
-          You get your own workspace of invented companies. Every action works
+          You get your own workspace of invented companies and signals. Every action works
           and is recorded, but nothing leaves the building — no email is sent
           and no CRM is written. It is deleted after seven days.
         </p>

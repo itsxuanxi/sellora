@@ -16,7 +16,7 @@ import {
 test("the primary navigation is the three capabilities, and only those", () => {
   assert.deepEqual(
     NAV_DESTINATIONS.map((i) => i.name),
-    ["Today", "Deals", "Outcomes"]
+    ["Buyer Intent", "Discovery", "Next Actions"]
   );
 });
 
@@ -33,8 +33,8 @@ test("infrastructure is separated from the capabilities", () => {
   }
 });
 
-test("Today is the entry point", () => {
-  assert.equal(NAV_DESTINATIONS[0].name, "Today");
+test("Buyer Intent is the entry point", () => {
+  assert.equal(NAV_DESTINATIONS[0].name, "Buyer Intent");
   assert.equal(NAV_DESTINATIONS[0].href, "/dashboard");
 });
 
@@ -74,11 +74,20 @@ test("retired and redirected routes are not navigation destinations", () => {
 
 test("every redirect lands on a live destination", () => {
   // A redirect to a route that no longer exists is worse than a 404: it looks
-  // like it worked.
-  const live = new Set(ALL_NAV_DESTINATIONS.map((i) => i.href));
+  // like it worked. A retired route still exists, so it counts as live.
+  const live = new Set([
+    ...ALL_NAV_DESTINATIONS.map((i) => i.href),
+    ...RETIRED_NAV_HREFS,
+  ]);
   for (const [from, to] of Object.entries(REDIRECTED_NAV_HREFS)) {
     const path = to.split("?")[0];
     assert.ok(live.has(path), `${from} forwards to ${to}, which is not a destination`);
+  }
+});
+
+test("the deal follow-up screens are retired, not deleted", () => {
+  for (const kept of ["/today", "/opportunities", "/outcomes"]) {
+    assert.ok(RETIRED_NAV_HREFS.includes(kept), `${kept} lost its home`);
   }
 });
 

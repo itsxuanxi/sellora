@@ -3,16 +3,13 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { ArrowRight, Loader2, RotateCcw, X } from "lucide-react";
-import { getTourOutcome, type TourOutcome } from "@/app/(app)/tour-actions";
+import { ArrowRight, RotateCcw, X } from "lucide-react";
 
 /**
  * The closing screen.
  *
- * Every figure is read back from the record rather than remembered by the
- * tour, so a visitor who skipped the actions sees a screen that says nothing
- * moved — which is true, and better than congratulating them for work they
- * did not do.
+ * It recaps what the visitor saw and states what they did not — the sandbox
+ * sent nothing and recorded no real intent — rather than reporting a result.
  */
 export function TourComplete({
   onRestart,
@@ -21,32 +18,9 @@ export function TourComplete({
   onRestart: () => void;
   onClose: () => void;
 }) {
-  const [outcome, setOutcome] = useState<TourOutcome | null>(null);
-  const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
-
   useEffect(() => setMounted(true), []);
-
-  useEffect(() => {
-    let cancelled = false;
-    getTourOutcome()
-      .then((result) => {
-        if (!cancelled) setOutcome(result);
-      })
-      .catch(() => {
-        // A failed read must not trap the visitor behind a spinner.
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   if (!mounted) return null;
-
-  const moved = outcome?.changed ?? false;
 
   return createPortal(
     <div className="fixed inset-0 z-[70] overflow-y-auto bg-foreground/50 p-4 backdrop-blur-sm">
@@ -66,70 +40,28 @@ export function TourComplete({
         </div>
 
         <h2 className="mt-4 text-balance text-3xl font-semibold leading-[1.1] tracking-tight sm:text-4xl">
-          {moved
-            ? "One risk detected. One action approved. One deal moved forward."
-            : "That is the loop — detect, decide, act, learn."}
+          Know who to contact. Understand why. Act at the right time.
         </h2>
 
-        {loading ? (
-          <p className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" />
-            Reading the result…
-          </p>
-        ) : outcome ? (
-          <>
-            <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
-              {moved ? (
-                <>
-                  {outcome.company} · {outcome.dealValue}. Everything below was
-                  counted from the record you just created — not remembered by
-                  the tour.
-                </>
-              ) : (
-                <>
-                  You moved through the story without approving anything, so
-                  nothing was recorded against {outcome.company} — which is
-                  exactly what the counts below show. Restart and approve the
-                  follow-up to see them move.
-                </>
-              )}
-            </p>
+        <ul className="mt-6 space-y-3 text-[15px] leading-relaxed text-muted-foreground">
+          <li>
+            <span className="font-medium text-foreground">Ranked by evidence.</span> Every score
+            traced to dated signals, each labelled observed or inferred.
+          </li>
+          <li>
+            <span className="font-medium text-foreground">Nothing invented.</span> No contact,
+            budget or timeline appears unless a record supports it.
+          </li>
+          <li>
+            <span className="font-medium text-foreground">You decide.</span> Drafts are written for
+            you to approve; nothing is sent on its own.
+          </li>
+        </ul>
 
-            {/* Three counts, not three estimates. This closed on "Win
-                probability 62% → 71%" and an expected-revenue delta, so the
-                payoff of the whole demo was two uncalibrated numbers and
-                their difference, printed to the point. What a visitor did is
-                countable, and counting it is a better argument. */}
-            <dl className="mt-7 grid gap-3 sm:grid-cols-3">
-              <Metric
-                label="Follow-ups you approved"
-                value={String(outcome.actionsTaken)}
-                positive={outcome.actionsTaken > 0}
-              />
-              <Metric
-                label="Buyer responses recorded"
-                value={String(outcome.responsesLogged)}
-                positive={outcome.responsesLogged > 0}
-              />
-              <Metric
-                label="Deal stage now"
-                value={outcome.stageAfter}
-                positive={false}
-              />
-            </dl>
-
-            <p className="mt-4 text-[13px] text-muted-foreground">
-              The deal advanced. It has not been won, and no revenue has been
-              booked — Selryn reports what happened, never a result it cannot
-              see.
-            </p>
-          </>
-        ) : (
-          <p className="mt-4 text-[15px] text-muted-foreground">
-            The sample deal is no longer in this workspace, so there is nothing
-            to report. Reload the sample data to run the story again.
-          </p>
-        )}
+        <p className="mt-6 text-[13px] text-muted-foreground">
+          Everything in this sandbox is sample data. None of it is live buyer intent, and no
+          email was sent.
+        </p>
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <Link
@@ -164,31 +96,5 @@ export function TourComplete({
       </div>
     </div>,
     document.body
-  );
-}
-
-function Metric({
-  label,
-  value,
-  positive,
-}: {
-  label: string;
-  value: string;
-  positive: boolean;
-}) {
-  return (
-    <div className="rounded-2xl border border-border/70 bg-muted/30 px-4 py-3.5">
-      <dt className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
-        {label}
-      </dt>
-      <dd
-        className={
-          "mt-1.5 text-[19px] font-semibold tabular-nums tracking-tight " +
-          (positive ? "text-emerald-700 dark:text-emerald-400" : "")
-        }
-      >
-        {value}
-      </dd>
-    </div>
   );
 }

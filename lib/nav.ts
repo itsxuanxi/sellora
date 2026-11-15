@@ -6,28 +6,23 @@
  * than only a code review. `components/app/sidebar-nav.tsx` renders it and
  * owns the icons.
  *
- * Three primary entries, one per capability:
+ * Three primary entries, one per question a B2B seller asks:
  *
- *   Today     which deals need me now, why, and what to do  (decisions)
- *   Deals     one opportunity: its risks, evidence, history (detection)
- *   Outcomes  what we did, what came back, what moved       (learning)
+ *   Buyer Intent  who is showing real buying signals, and why   (the centre)
+ *   Discovery     who are the right potential buyers
+ *   Next Actions  what should I do about it
  *
  * And two supporting ones, which are infrastructure rather than capabilities:
  *
  *   Integrations  where the data comes from
  *   Settings      how this workspace is configured
  *
- * The previous seven collapsed to this because three of them were not
- * separate jobs. Actions and Impact were both "what happened after we acted"
- * split across two pages, so neither showed the loop as a loop; they are now
- * two sections of Outcomes. Overlooked was a filter on a list of deals that
- * had been promoted to a rail, and it is a filter again.
+ * Buyer Intent is first and is the entry point; the other two exist to feed
+ * it and to act on it.
  *
- * Nothing was deleted. Every retired route still resolves — see
- * `REDIRECTED_NAV_HREFS` for the ones that now forward, and
- * `RETIRED_NAV_HREFS` for the ones reachable from inside the screen they
- * belong to. A link in somebody's bookmark bar or a Slack message from last
- * week still lands somewhere useful.
+ * Nothing was deleted. The deal-follow-up screens the product used to lead
+ * with (Today, Deals, Outcomes) still resolve — see `RETIRED_NAV_HREFS` — so a
+ * bookmark or a Slack link from last week still lands somewhere useful.
  */
 
 export interface NavDestination {
@@ -37,11 +32,11 @@ export interface NavDestination {
   answers: string;
 }
 
-/** The three capabilities. */
+/** The three questions. */
 export const NAV_DESTINATIONS: NavDestination[] = [
-  { name: "Today", href: "/dashboard", answers: "Who needs a follow-up now, and what should it say?" },
-  { name: "Deals", href: "/opportunities", answers: "What is the risk on this deal, and what is the evidence?" },
-  { name: "Outcomes", href: "/outcomes", answers: "What did we do, what came back, and what moved?" },
+  { name: "Buyer Intent", href: "/dashboard", answers: "Who is showing real buying signals, and why?" },
+  { name: "Discovery", href: "/discovery", answers: "Who are the right potential buyers?" },
+  { name: "Next Actions", href: "/next-actions", answers: "Who should I contact next, and what should I say?" },
 ];
 
 /** Infrastructure. Present in the rail, below a divider, not a capability. */
@@ -60,8 +55,8 @@ export const ALL_NAV_DESTINATIONS: NavDestination[] = [
  * Routes that now forward somewhere else.
  *
  * Kept as redirects rather than removed: these were nav destinations for
- * months, so they are in bookmarks, in Slack threads and in the tour. A 404
- * would be a worse answer than the page that absorbed them.
+ * months, so they are in bookmarks and Slack threads. A 404 would be a worse
+ * answer than the page that absorbed them.
  */
 export const REDIRECTED_NAV_HREFS: Record<string, string> = {
   "/actions": "/outcomes",
@@ -71,23 +66,21 @@ export const REDIRECTED_NAV_HREFS: Record<string, string> = {
 
 /**
  * Sections with no nav slot of their own, reached from the screen they belong
- * to.
- *
- * `/recovery` is the notable one: it lost its rail slot but kept its page,
- * because reopening dormant deals is a real job with real content behind it —
- * just a weekly one rather than part of working today's list. It is linked
- * from Deals. Redirecting it to a filter would have thrown away the
- * eligibility rules and the set-aside reasons that page exists to show.
+ * to. The deal follow-up screens live here: they still work, and they are
+ * linked from Settings, but they are not what Selryn leads with.
  */
 export const RETIRED_NAV_HREFS = [
+  "/today",
+  "/opportunities",
+  "/outcomes",
   "/recovery",
   "/recover",
-  "/signals",
   "/campaigns",
   "/insights",
   "/accounts",
   "/prospects",
+  "/signals",
+  "/intent",
   "/icp",
   "/agent",
-  "/intent",
 ];

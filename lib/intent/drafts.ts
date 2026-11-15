@@ -103,6 +103,22 @@ async function logIntentAudit(
   });
 }
 
+const DEFAULT_CAMPAIGN_NAME = "Default outreach";
+
+/** The workspace's fallback campaign, created the first time it is needed. */
+export async function ensureDefaultCampaign(orgId: string): Promise<string> {
+  const existing = await db.intentCampaign.findFirst({
+    where: { orgId, name: DEFAULT_CAMPAIGN_NAME },
+    select: { id: true },
+  });
+  if (existing) return existing.id;
+  const created = await db.intentCampaign.create({
+    data: { orgId, name: DEFAULT_CAMPAIGN_NAME },
+    select: { id: true },
+  });
+  return created.id;
+}
+
 /**
  * Builds (or rebuilds) the outreach draft for one account inside a
  * campaign, grounded in its currently-active buying signals. Never sends
@@ -110,9 +126,13 @@ async function logIntentAudit(
  */
 export async function createOutreachDraftForAccount(
   session: SessionContext,
-  campaignId: string,
+  campaignId: string | null | undefined,
   accountId: string
 ) {
+  // A company found through Discovery belongs to no campaign. The draft still
+  // needs a tone and a call to action, so it falls back to one workspace-wide
+  // default rather than refusing — nothing here sends anything.
+  campaignId = campaignId || (await ensureDefaultCampaign(session.orgId));
   const [campaign, account, contact, signals, latestSnapshot] = await Promise.all([
     db.intentCampaign.findFirstOrThrow({ where: { id: campaignId, orgId: session.orgId } }),
     db.account.findFirstOrThrow({ where: { id: accountId, orgId: session.orgId } }),

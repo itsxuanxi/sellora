@@ -26,15 +26,15 @@ const brandNarrow = Archivo_Narrow({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
   title: {
-    default: "Selryn — Proposal follow-up for small B2B agencies",
+    default: "Selryn — Identify high-intent buyers",
     template: "%s · Selryn",
   },
   description:
-    "A lightweight follow-up assistant for small B2B agencies. Selryn reads the email history on your deals, finds the proposals that have gone quiet, says why each one needs you, and drafts the follow-up for you to approve. No CRM to replace, and nothing sends without you.",
+    "AI buyer intent intelligence for B2B sales teams. Discover the right companies, understand real buying signals, and focus on the opportunities most likely to convert. Every score shows its evidence, and nothing sends without you.",
   openGraph: {
-    title: "Selryn — Proposal follow-up for small B2B agencies",
+    title: "Selryn — Identify high-intent buyers",
     description:
-      "The demo went well, the proposal went out, and weeks later nobody remembers who owes whom a reply. Selryn finds those deals, says what the records show, and writes the follow-up for you to approve.",
+      "Know who to contact. Understand why. Act at the right time. Selryn ranks buyers by dated, sourced signals and labels what is observed and what is inferred.",
     siteName: "Selryn",
   },
 };

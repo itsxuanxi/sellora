@@ -31,14 +31,14 @@ test("route matching handles both exact and prefix routes", () => {
   assert.equal(stepMatchesRoute(dashboard, "/dashboards"), false);
   assert.equal(stepMatchesRoute(dashboard, "/opportunities/abc"), false);
 
-  const opportunity = TOUR_STEPS.find((s) => s.route === "/opportunities/")!;
-  // The id is generated, so this step has to match any opportunity.
-  assert.equal(stepMatchesRoute(opportunity, "/opportunities/cuid123"), true);
-  assert.equal(stepMatchesRoute(opportunity, "/dashboard"), false);
+  // A prefix route (trailing slash) matches any id beneath it.
+  const prefix = { ...dashboard, route: "/opportunities/" };
+  assert.equal(stepMatchesRoute(prefix, "/opportunities/cuid123"), true);
+  assert.equal(stepMatchesRoute(prefix, "/dashboard"), false);
 });
 
 test("a visitor who wanders lands on a step for the page they are on", () => {
-  for (const route of ["/dashboard", "/opportunities/anything"]) {
+  for (const route of ["/dashboard"]) {
     const i = firstStepOnRoute(route);
     assert.ok(
       stepMatchesRoute(TOUR_STEPS[i], route),
@@ -47,12 +47,10 @@ test("a visitor who wanders lands on a step for the page they are on", () => {
   }
 });
 
-test("the story runs dashboard first, then stays on the opportunity", () => {
-  // The order is the argument: find the deal, then work it. A step that
-  // sent the visitor back to the dashboard mid-story would break the thread.
-  const routes = TOUR_STEPS.map((s) => s.route);
-  assert.equal(routes[0], "/dashboard");
-  assert.ok(routes.slice(1).every((r) => r === "/opportunities/"));
+test("the whole story stays on the Buyer Intent screen", () => {
+  // Choosing a buyer changes ?buyer=, not the route. A step that left the
+  // screen mid-story would break the thread.
+  assert.ok(TOUR_STEPS.every((s) => s.route === "/dashboard"));
 });
 
 test("the four phases appear in order", () => {
@@ -60,7 +58,7 @@ test("the four phases appear in order", () => {
   for (const step of TOUR_STEPS) {
     if (seen[seen.length - 1] !== step.phase) seen.push(step.phase);
   }
-  assert.deepEqual(seen, ["Detect", "Decide", "Act", "Learn"]);
+  assert.deepEqual(seen, ["Discover", "Prioritise", "Act", "Learn"]);
 });
 
 test("the tour states no figure the scoring engine computes", () => {
@@ -71,9 +69,10 @@ test("the tour states no figure the scoring engine computes", () => {
   // Quoting nothing is fine and is the safest version. What must never appear
   // is a figure the engine derived; the deal value is an input, so it may.
   for (const amount of new Set(amounts)) {
-    assert.equal(amount, "$42,000", `${amount} is not an input the CRM holds`);
+    assert.fail(`${amount} is quoted in tour copy, but the tour states no amounts`);
   }
   assert.equal(/\d+\s?%/.test(prose), false, "a percentage is quoted in tour copy");
+  assert.equal(/\b\d{2,3}\/100\b/.test(prose), false, "a score is quoted in tour copy");
 });
 
 test("an unknown route falls back to the first step rather than crashing", () => {
@@ -97,4 +96,19 @@ test("a click step is always reachable from the step before it", () => {
 
 test("the tour ends on a step the visitor can close", () => {
   assert.equal(TOUR_STEPS[TOTAL_TOUR_STEPS - 1].advance, "read");
+});
+
+test("the tour never calls a score a probability of purchase", () => {
+  const prose = TOUR_STEPS.map((s) => `${s.title} ${s.body}`).join(" ").toLowerCase();
+  assert.ok(prose.includes("not a probability"), "the tour should say what a score is not");
+  assert.ok(!/likely to (buy|close)|will (buy|close)/.test(prose));
+});
+
+test("the story follows a company that exists in the sample set", async () => {
+  const { SAMPLE_BUYERS } = await import("@/lib/intent/sample-buyers");
+  const { TOUR_ACCOUNT } = await import("@/lib/tour/steps");
+  assert.ok(
+    SAMPLE_BUYERS.some((b) => b.name === TOUR_ACCOUNT),
+    `${TOUR_ACCOUNT} is not a sample buyer`
+  );
 });

@@ -5,7 +5,7 @@
     "howItWorks": "How it works",
     "pricing": "Pricing",
     "bookDemo": "Book a demo",
-    "tryDemo": "Try the demo",
+    "tryDemo": "View demo",
     "signIn": "Sign in",
     "dashboard": "Dashboard",
     "startFree": "Start free",
@@ -15,7 +15,7 @@
   "footer": {
     "navLabel": "Footer",
     "product": "Product",
-    "tryDemo": "Try the demo",
+    "tryDemo": "View demo",
     "bookDemo": "Book a demo",
     "pricing": "Pricing",
     "security": "Security",

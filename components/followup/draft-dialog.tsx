@@ -20,7 +20,7 @@ import {
   editFollowUpDraft,
   sendFollowUp,
   type DraftView,
-} from "@/app/(app)/dashboard/followup-actions";
+} from "@/app/(app)/today/followup-actions";
 import type { FollowUpRule } from "@/lib/followup/rules";
 
 /**

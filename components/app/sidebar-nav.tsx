@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  BarChart3,
-  Briefcase,
-  LayoutDashboard,
+  Compass,
   Plug,
+  Radar,
   Settings,
+  Send,
 } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { cn } from "@/lib/utils";
@@ -29,19 +29,19 @@ import {
 } from "@/lib/nav";
 
 export interface NavItem extends NavDestination {
-  icon: typeof LayoutDashboard;
+  icon: typeof Radar;
 }
 
-const ICONS: Record<string, typeof LayoutDashboard> = {
-  Today: LayoutDashboard,
-  Deals: Briefcase,
-  Outcomes: BarChart3,
+const ICONS: Record<string, typeof Radar> = {
+  "Buyer Intent": Radar,
+  Discovery: Compass,
+  "Next Actions": Send,
   Integrations: Plug,
   Settings,
 };
 
 const withIcons = (items: NavDestination[]): NavItem[] =>
-  items.map((d) => ({ ...d, icon: ICONS[d.name] ?? LayoutDashboard }));
+  items.map((d) => ({ ...d, icon: ICONS[d.name] ?? Radar }));
 
 /** The three capabilities. Order and destinations come from lib/nav.ts. */
 export const primaryNav: NavItem[] = withIcons(NAV_DESTINATIONS);

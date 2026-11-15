@@ -69,7 +69,7 @@ export default async function RecoveryPage() {
           description={`Selryn looked through ${considered} deals. None of them has a specific reason to reconnect today — an old record on its own is not an opportunity.`}
         >
           <Button asChild variant="ghost">
-            <Link href="/dashboard">Back to today</Link>
+            <Link href="/today">Back to today</Link>
           </Button>
         </EmptyState>
       </>

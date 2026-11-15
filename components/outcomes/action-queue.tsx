@@ -139,7 +139,7 @@ export async function ActionQueue({ filter: rawFilter }: { filter?: string }) {
           }
         >
           <Button asChild variant="outline">
-            <Link href="/dashboard">Open today&rsquo;s priorities</Link>
+            <Link href="/today">Open today&rsquo;s priorities</Link>
           </Button>
         </EmptyState>
       ) : (

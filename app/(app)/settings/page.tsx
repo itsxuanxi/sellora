@@ -204,10 +204,25 @@ export default async function SettingsPage({
  *
  * None of them is part of the daily loop, and a rail entry is a claim that
  * something is. They are configuration and reference, so they live in
- * Settings — still one click away, no longer competing with Today.
+ * Settings — still one click away, no longer competing with Buyer Intent.
  */
 function WorkspaceTools() {
   const tools = [
+    {
+      href: "/today",
+      title: "Deal follow-ups",
+      body: "Proposals that went quiet and the follow-up to send. Selryn's earlier focus; still works on your CRM deals.",
+    },
+    {
+      href: "/opportunities",
+      title: "Deals",
+      body: "Each open deal's risk, evidence and history.",
+    },
+    {
+      href: "/outcomes",
+      title: "Outcomes",
+      body: "What was sent, what came back, and what moved.",
+    },
     {
       href: "/icp",
       title: "Ideal customer profile",
@@ -239,7 +254,7 @@ function WorkspaceTools() {
     <section className="rounded-2xl border border-border/70 bg-card p-5">
       <h2 className="text-sm font-semibold">Workspace tools</h2>
       <p className="mt-0.5 text-xs text-muted-foreground">
-        Configuration and reference, kept out of the daily navigation.
+        Configuration and reference, kept out of the main navigation.
       </p>
       <ul className="mt-4 divide-y divide-border/60">
         {tools.map((tool) => (

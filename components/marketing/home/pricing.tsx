@@ -72,8 +72,8 @@ export function Pricing({ startHref }: { startHref: string }) {
           Simple pricing that scales with your pipeline, not your headcount.
         </h2>
         <p className="mt-5 max-w-2xl text-pretty text-[16px] leading-relaxed text-[var(--mkt-muted)]">
-          One meter: how many live proposals Selryn is watching. Your whole
-          agency is included on every plan, and we don&rsquo;t charge per
+          One meter: how many live deals Selryn is watching. Your whole
+          team is included on every plan, and we don&rsquo;t charge per
           connection.
         </p>
       </Reveal>
@@ -459,7 +459,7 @@ function ClosingCta({ startHref }: { startHref: string }) {
 
       <div className="relative">
         <h3 className="mx-auto max-w-2xl text-balance text-3xl font-medium leading-[1.12] tracking-tight text-[#F7F8F5] sm:text-4xl">
-          Find out which of your proposals went quiet.
+          Find out who is actually ready to buy.
         </h3>
         <p className="mx-auto mt-5 max-w-xl text-pretty text-[16px] leading-relaxed text-[#C9CCC7]">
           The demo runs the whole thing on sample data in about three minutes.

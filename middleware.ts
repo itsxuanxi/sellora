@@ -13,6 +13,10 @@ const SESSION_COOKIE = "selryn_session";
 
 const isProtectedRoute = createRouteMatcher([
   "/dashboard(.*)",
+  "/discovery(.*)",
+  "/next-actions(.*)",
+  "/today(.*)",
+  "/outcomes(.*)",
   "/prospects(.*)",
   "/campaigns(.*)",
   "/pipeline(.*)",

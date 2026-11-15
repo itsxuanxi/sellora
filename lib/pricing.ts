@@ -120,7 +120,7 @@ export const PLAN_TIERS: PlanTier[] = [
     customPrice: false,
     selfServe: true,
     mostPopular: false,
-    audience: "For an agency owner chasing their own proposals.",
+    audience: "For a founder or small team prioritising its own pipeline.",
     limits: { opportunities: 150, aiActions: 1_000 },
     headline: {
       label: "Active opportunities",
@@ -128,11 +128,12 @@ export const PLAN_TIERS: PlanTier[] = [
         "Live deals Selryn is watching for you. Closed and archived deals don't count.",
     },
     features: [
-      { label: "Today's follow-ups, ordered by what is overdue" },
-      { label: "The records behind every risk, with dates" },
-      { label: "Drafted follow-ups you edit and approve" },
-      { label: "Spreadsheet import, re-importable without duplicates" },
-      { label: "Outcome history: advice, action, reply" },
+      { label: "Buyers ranked by intent, with dated evidence" },
+      { label: "Observed and inferred signals, labelled" },
+      { label: "ICP-fit checks and likely decision-makers" },
+      { label: "Drafts you edit and approve — nothing sends itself" },
+      { label: "Signal CSV import, re-importable without duplicates" },
+      { label: "Deal follow-ups and outcome history" },
       { label: "Email support" },
     ],
     cta: { label: "Get Starter", kind: "signup" },
@@ -146,7 +147,7 @@ export const PLAN_TIERS: PlanTier[] = [
     customPrice: false,
     selfServe: true,
     mostPopular: true,
-    audience: "For an agency where more than one person owns proposals.",
+    audience: "For a team where more than one person sells.",
     limits: { opportunities: 750, aiActions: 3_000 },
     headline: {
       label: "Active opportunities",
@@ -172,7 +173,7 @@ export const PLAN_TIERS: PlanTier[] = [
     selfServe: false,
     mostPopular: false,
     audience:
-      "For agencies past 750 live proposals, or with requirements of their own.",
+      "For teams past 750 live deals, or with requirements of their own.",
     limits: { opportunities: null, aiActions: null },
     headline: {
       label: "Active opportunities",

@@ -12,6 +12,7 @@ import { generateMockSignals, mockProvider } from "@/lib/intent/providers/mock-p
 import { ingestDetectedSignals } from "@/lib/intent/import";
 import {
   approveAndSendDraft,
+  ensureDefaultCampaign,
   createOutreachDraftForAccount,
   editDraft,
   rejectDraft,
@@ -21,6 +22,8 @@ import { rescoreAccount } from "@/lib/intent/signals";
 
 function revalidateIntent(campaignId?: string, accountId?: string) {
   revalidatePath("/intent");
+  revalidatePath("/dashboard");
+  revalidatePath("/next-actions");
   if (campaignId) revalidatePath(`/intent/${campaignId}`);
   if (accountId) revalidatePath(`/intent/company/${accountId}`);
 }
@@ -78,11 +81,12 @@ export async function createIntentCampaign(
 /** CSV import — real, user-supplied data. See providers/csv-provider.ts for
  * the expected column format. */
 export async function importSignalsCsv(
-  campaignId: string,
+  campaignId: string | null,
   csvText: string
 ): Promise<ActionResult<{ created: number; matched: number; signals: number; deduped: number; errors: string[] }>> {
   try {
     const session = await requireSession();
+    campaignId = campaignId || (await ensureDefaultCampaign(session.orgId));
     const campaign = await db.intentCampaign.findFirst({
       where: { id: campaignId, orgId: session.orgId },
     });
@@ -116,11 +120,12 @@ export async function importSignalsCsv(
 /** Demo-data detection — clearly labeled mock signals, never real facts.
  * Lets a user evaluate the full flow before wiring up a real provider. */
 export async function runMockDetection(
-  campaignId: string,
+  campaignId: string | null,
   companyNamesRaw: string
 ): Promise<ActionResult<{ created: number; matched: number; signals: number; deduped: number }>> {
   try {
     const session = await requireSession();
+    campaignId = campaignId || (await ensureDefaultCampaign(session.orgId));
     const campaign = await db.intentCampaign.findFirst({
       where: { id: campaignId, orgId: session.orgId },
     });
@@ -173,13 +178,15 @@ export async function rescoreAccountNow(accountId: string): Promise<ActionResult
 }
 
 export async function generateDraft(
-  campaignId: string,
+  campaignId: string | null,
   accountId: string
 ): Promise<ActionResult<{ id: string }>> {
   try {
     const session = await requireSession();
     const draft = await createOutreachDraftForAccount(session, campaignId, accountId);
-    revalidateIntent(campaignId, accountId);
+    revalidateIntent(draft.campaignId, accountId);
+    revalidatePath("/dashboard");
+    revalidatePath("/next-actions");
     return { ok: true, data: { id: draft.id } };
   } catch (err) {
     return actionError(err, "Could not generate an outreach draft.");
