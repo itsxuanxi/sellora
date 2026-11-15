@@ -34,7 +34,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Selryn — Identify high-intent buyers",
     description:
-      "Know who to contact. Understand why. Act at the right time. Selryn ranks buyers by dated, sourced signals and labels what is observed and what is inferred.",
+      "Know who to contact. Understand why. Act at the right time. Selryn ranks buyers by dated, sourced signals and separates facts from estimates.",
     siteName: "Selryn",
   },
 };
