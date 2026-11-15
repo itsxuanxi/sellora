@@ -287,6 +287,9 @@ const AUTH_ERRORS: Record<string, string> = {
 
 function GoogleButton() {
   return (
+    // An OAuth redirect to a route handler, not a page. The lint rule misreads
+    // it because the [[...sign-in]] catch-all pages match any path.
+    // eslint-disable-next-line @next/next/no-html-link-for-pages
     <a
       href="/api/auth/google"
       className="flex h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-border bg-background text-sm font-medium transition-colors hover:bg-muted"
