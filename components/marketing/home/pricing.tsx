@@ -72,7 +72,7 @@ export function Pricing({ startHref }: { startHref: string }) {
           Simple pricing that scales with your pipeline, not your headcount.
         </h2>
         <p className="mt-5 max-w-2xl text-pretty text-[16px] leading-relaxed text-[var(--mkt-muted)]">
-          One meter: how many live deals Selryn is watching. Your whole
+          One meter: how many companies Selryn is tracking. Your whole
           team is included on every plan, and we don&rsquo;t charge per
           connection.
         </p>
@@ -234,7 +234,7 @@ function PlanCard({
       <div className="mt-6 border-t border-[var(--mkt-line)] pt-5">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className="text-[30px] font-medium leading-none tracking-[-0.02em] text-[var(--mkt-ink)]">
-            {capacityLabel(tier.limits.opportunities)}
+            {capacityLabel(tier.limits.companies)}
           </span>
           <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--mkt-muted)]">
             {tier.headline.label}
@@ -357,7 +357,7 @@ function UniversalStrip() {
  * draft is approved and sent, and a reply lands days later — so a two-week
  * clock tends to expire just before the thing that would have convinced
  * anyone. Nothing here starts a timer, and the upgrade prompt fires at the
- * opportunity limit instead, when the buyer is engaged and holding evidence.
+ * company limit instead, when the buyer is engaged and holding evidence.
  */
 function FreeStrip({ startHref }: { startHref: string }) {
   return (
@@ -397,7 +397,7 @@ function FreeStrip({ startHref }: { startHref: string }) {
 /**
  * The three terms a buyer stalls on, answered where they stall.
  *
- * "Closed and archived deals don't count" is the line doing the most work on
+ * "Sample data and existing customers don't count" is the line doing the most work on
  * this page: it is the first question anyone asks silently about a capacity
  * number, and answering it before it is asked reads as confidence.
  */

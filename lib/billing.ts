@@ -28,7 +28,7 @@ export type { PlanId, PaidPlanId };
 export type BillingInterval = "month" | "year";
 
 export interface PlanLimits {
-  prospects: number;
+  accounts: number;
   emailsPerMonth: number;
   campaigns: number;
 }
@@ -45,7 +45,7 @@ export interface PlanDef {
 
 /**
  * Enforceable limits per plan. These are the counters the app actually meters:
- * `prospects` is what the pricing page calls active opportunities, and
+ * `accounts` is what the pricing page calls companies tracked, and
  * `emailsPerMonth` is what it calls AI actions per month — the numbers match
  * the published ones. Seats and data connections are not metered at all, which
  * is why the pricing page now states them as unlimited rather than printing a
@@ -76,7 +76,7 @@ const specOf = (id: PlanId): PlanLimitSpec =>
   id === "free"
     ? FREE_PLAN.limits
     : (PLAN_TIERS.find((t) => t.id === id)?.limits ?? {
-        opportunities: null,
+        companies: null,
         aiActions: null,
       });
 
@@ -86,7 +86,7 @@ const LIMITS: Record<PlanId, PlanLimits> = Object.fromEntries(
     return [
       id,
       {
-        prospects: cap(spec.opportunities),
+        accounts: cap(spec.companies),
         emailsPerMonth: cap(spec.aiActions),
         campaigns: CAMPAIGN_LIMITS[id],
       } satisfies PlanLimits,
@@ -415,8 +415,12 @@ export async function checkPlanLimit(
   if (!Number.isFinite(limit)) return null;
 
   let current = 0;
-  if (kind === "prospects") {
-    current = await db.prospect.count({ where: { orgId: org.id } });
+  if (kind === "accounts") {
+    // Sample rows are not the customer's, and a company that is already a
+    // customer is not one Selryn is working to win.
+    current = await db.account.count({
+      where: { orgId: org.id, isSample: false, opportunities: { none: { stage: "WON" } } },
+    });
   } else if (kind === "campaigns") {
     current = await db.campaign.count({ where: { orgId: org.id } });
   } else {
@@ -434,8 +438,8 @@ export async function checkPlanLimit(
 
   if (current >= limit) {
     const noun =
-      kind === "prospects"
-        ? "prospects"
+      kind === "accounts"
+        ? "companies"
         : kind === "campaigns"
           ? "campaigns"
           : "emails this month";

@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { generatePersonalization, type AiSource, type Personalization } from "@/lib/ai";
 import { logActivity } from "@/lib/activity";
 import { requireSession } from "@/lib/auth";
-import { checkPlanLimit } from "@/lib/billing";
 import { STAGE_CONFIG, type PipelineStage, PIPELINE_STAGES } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { actionError, type ActionResult } from "@/lib/types";
@@ -26,8 +25,6 @@ export async function createProspect(
     if (!parsed.success) {
       return { ok: false, error: parsed.error.issues[0].message };
     }
-    const limitError = await checkPlanLimit(session.org, "prospects");
-    if (limitError) return { ok: false, error: limitError };
     const prospect = await db.prospect.create({
       data: { ...parsed.data, orgId: session.orgId },
     });

@@ -102,6 +102,9 @@ export async function importSignalsCsv(
 
     const summary = await ingestDetectedSignals(session, campaignId, detected);
     revalidateIntent(campaignId);
+    if (summary.limitMessage && summary.accountsCreated + summary.accountsMatched === 0) {
+      return { ok: false, error: summary.limitMessage };
+    }
     return {
       ok: true,
       data: {
@@ -109,7 +112,12 @@ export async function importSignalsCsv(
         matched: summary.accountsMatched,
         signals: summary.signalsCreated,
         deduped: summary.signalsDeduped,
-        errors: errors.map((e) => `Row ${e.row}: ${e.message}`),
+        errors: [
+          ...errors.map((e) => `Row ${e.row}: ${e.message}`),
+          ...(summary.skippedAtLimit > 0
+            ? [`${summary.skippedAtLimit} row(s) skipped: ${summary.limitMessage}`]
+            : []),
+        ],
       },
     };
   } catch (err) {

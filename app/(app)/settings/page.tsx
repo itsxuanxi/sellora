@@ -58,8 +58,10 @@ export default async function SettingsPage({
     }),
   ]);
 
-  const [prospects, campaigns, emailsSent, followUpsSent] = await Promise.all([
-    db.prospect.count({ where: { orgId: org.id } }),
+  const [accounts, campaigns, emailsSent, followUpsSent] = await Promise.all([
+    db.account.count({
+      where: { orgId: org.id, isSample: false, opportunities: { none: { stage: "WON" } } },
+    }),
     db.campaign.count({ where: { orgId: org.id } }),
     db.email.count({ where: { orgId: org.id, sentAt: { gte: monthStart } } }),
     db.followUp.count({
@@ -179,12 +181,12 @@ export default async function SettingsPage({
                   !org.stripeSubscriptionId?.startsWith("sim_")
               ),
               limits: {
-                prospects: unlimitedAsNull(activePlan.limits.prospects),
+                accounts: unlimitedAsNull(activePlan.limits.accounts),
                 campaigns: unlimitedAsNull(activePlan.limits.campaigns),
                 emails: unlimitedAsNull(activePlan.limits.emailsPerMonth),
               },
               usage: {
-                prospects,
+                accounts,
                 campaigns,
                 emailsThisMonth: emailsSent + followUpsSent,
               },

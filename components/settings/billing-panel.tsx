@@ -60,8 +60,8 @@ export interface BillingState {
   /** The metered ceilings for the plan in force, resolved server-side by
    *  planOf(). `null` means unlimited — Infinity does not survive the RSC
    *  boundary. */
-  limits: { prospects: number | null; campaigns: number | null; emails: number | null };
-  usage: { prospects: number; campaigns: number; emailsThisMonth: number };
+  limits: { accounts: number | null; campaigns: number | null; emails: number | null };
+  usage: { accounts: number; campaigns: number; emailsThisMonth: number };
 }
 
 /**
@@ -293,9 +293,9 @@ export function BillingPanel({ state }: { state: BillingState }) {
           </div>
           <div className="space-y-3">
             <UsageRow
-              label="Active opportunities"
-              used={state.usage.prospects}
-              limit={limits.prospects}
+              label="Companies tracked"
+              used={state.usage.accounts}
+              limit={limits.accounts}
             />
             <UsageRow label="Campaigns" used={state.usage.campaigns} limit={limits.campaigns} />
             <UsageRow
@@ -381,7 +381,7 @@ export function BillingPanel({ state }: { state: BillingState }) {
                   <li className="flex items-start gap-2 text-xs">
                     <Check className="mt-0.5 size-3.5 shrink-0 text-primary" />
                     <span className="text-foreground/85">
-                      {capacityLabel(tier.limits.opportunities)}{" "}
+                      {capacityLabel(tier.limits.companies)}{" "}
                       {tier.headline.label.toLowerCase()}
                     </span>
                   </li>

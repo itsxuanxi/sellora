@@ -55,7 +55,7 @@ test("a quoted plan publishes no figure at all", () => {
 
 test("capacity rises strictly from Free through to the top plan", () => {
   // A ladder only creates an upgrade path if every rung is higher than the
-  // one below it. The figures this replaced (1,000 then 10,000 opportunities)
+  // one below it. The figures this replaced (1,000 then 10,000 companies)
   // were above anything the target market tracks, so the meter never fired
   // and a Starter customer had no reason to ever become a Pro one.
   const rungs = [FREE_PLAN.limits, ...PLAN_TIERS.map((t) => t.limits)];
@@ -63,7 +63,7 @@ test("capacity rises strictly from Free through to the top plan", () => {
   for (let i = 1; i < rungs.length; i++) {
     const below = rungs[i - 1];
     const here = rungs[i];
-    for (const key of ["opportunities", "aiActions"] as const) {
+    for (const key of ["companies", "aiActions"] as const) {
       if (here[key] === null) continue; // unlimited tops the ladder
       assert.notEqual(below[key], null, `unlimited ${key} appears below rung ${i}`);
       assert.ok(
@@ -74,7 +74,7 @@ test("capacity rises strictly from Free through to the top plan", () => {
   }
 
   // Only the last rung may be unlimited.
-  const unlimited = rungs.findIndex((r) => r.opportunities === null);
+  const unlimited = rungs.findIndex((r) => r.companies === null);
   if (unlimited !== -1) assert.equal(unlimited, rungs.length - 1);
 });
 
@@ -82,11 +82,11 @@ test("every published capacity string comes from the enforced number", () => {
   // The display strings used to be hand-typed beside the integers, which is
   // how a card ends up quoting a limit the app does not enforce.
   for (const tier of PLAN_TIERS) {
-    const { opportunities, aiActions } = tier.limits;
+    const { companies, aiActions } = tier.limits;
 
     assert.equal(
-      capacityLabel(opportunities),
-      opportunities === null ? "Unlimited" : opportunities.toLocaleString("en-US")
+      capacityLabel(companies),
+      companies === null ? "Unlimited" : companies.toLocaleString("en-US")
     );
     if (aiActions !== null) {
       assert.ok(
@@ -99,7 +99,7 @@ test("every published capacity string comes from the enforced number", () => {
 
 test("the free plan's summary quotes its own limits", () => {
   // The sentence a visitor reads and the ceiling they hit must agree.
-  for (const limit of [FREE_PLAN.limits.opportunities, FREE_PLAN.limits.aiActions]) {
+  for (const limit of [FREE_PLAN.limits.companies, FREE_PLAN.limits.aiActions]) {
     assert.ok(
       FREE_PLAN.summary.includes(capacityLabel(limit)),
       `the free summary does not mention ${limit}`
@@ -149,4 +149,16 @@ test("the free plan's button still says what the nav puts on it", () => {
   // The navbar renders FREE_PLAN.cta rather than its own string, so the two
   // cannot come to disagree about what the free plan is called.
   assert.equal(FREE_PLAN.cta, "Start free");
+});
+
+test("the enforced company cap is the published one", async () => {
+  const { PLANS } = await import("@/lib/billing");
+  for (const tier of PLAN_TIERS) {
+    const enforced = PLANS[tier.id as keyof typeof PLANS].limits.accounts;
+    assert.equal(
+      enforced,
+      tier.limits.companies === null ? Infinity : tier.limits.companies,
+      `${tier.name} publishes one cap and enforces another`
+    );
+  }
 });
