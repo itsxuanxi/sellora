@@ -1,9 +1,11 @@
 import { SAMPLE_BUYERS } from "@/lib/intent/sample-buyers";
 import { computeIntentScore } from "@/lib/intent/scoring";
 import { SIGNAL_LABELS } from "@/lib/intent/config";
+import { PreviewTabs } from "@/components/marketing/home/preview-tabs";
 import {
   BAND_LABEL,
   classifyEvidence,
+  recommendNextAction,
   intentBand,
   recencyLabel,
   type IntentBand,
@@ -99,74 +101,135 @@ export function EvidenceRows({ buyer, now }: { buyer: RankedSampleBuyer; now: Da
   );
 }
 
-export function IntentPreview() {
-  const now = new Date();
-  const ranked = rankedSampleBuyers(now).slice(0, 5);
-  const top = ranked[0];
+const SAMPLE_BUYER_TITLES = ["CTO", "VP Engineering", "Head of Engineering", "Founder", "CEO", "VP of Growth"];
 
+function Window({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div
-      className="overflow-hidden rounded-2xl border border-[var(--mkt-line)] bg-[var(--mkt-surface)] shadow-[var(--mkt-shadow-panel)]"
-      role="img"
-      aria-label={`Sample Buyer Intent screen: ${top.name} ranked first with an intent score of ${top.score}.`}
-    >
+    <div className="overflow-hidden rounded-2xl border border-[var(--mkt-line)] bg-[var(--mkt-surface)] shadow-[var(--mkt-shadow-panel)]">
       <div className="flex items-center justify-between border-b border-[var(--mkt-line)] bg-[var(--mkt-surface-2)] px-4 py-2.5">
-        <span className="text-[13px] font-medium text-[var(--mkt-ink)]">Buyer Intent</span>
+        <span className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[var(--mkt-muted)]">
+          {title}
+        </span>
         <span className="rounded bg-[var(--mkt-warn)]/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--mkt-warn-ink)]">
           Sample data
         </span>
       </div>
+      <div className="min-h-[360px] p-4 sm:p-5">{children}</div>
+    </div>
+  );
+}
 
-      <div className="grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        <ol className="divide-y divide-[var(--mkt-line)] border-b border-[var(--mkt-line)] md:border-b-0 md:border-r">
-          {ranked.map((b, i) => (
-            <li
-              key={b.name}
-              className={`px-4 py-3 ${i === 0 ? "bg-[var(--mkt-brand-wash)]/60" : ""}`}
-            >
-              <div className="flex items-center justify-between gap-3">
+function Header({ buyer }: { buyer: RankedSampleBuyer }) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div>
+        <p className="text-[17px] font-semibold text-[var(--mkt-ink)]">{buyer.name}</p>
+        <p className="mt-0.5 text-xs text-[var(--mkt-muted)]">
+          {buyer.industry} · {buyer.companySize} employees · {buyer.region}
+        </p>
+      </div>
+      <div className="text-right">
+        <p className="text-3xl font-semibold leading-none tabular-nums text-[var(--mkt-ink)]">{buyer.score}</p>
+        <p className="mt-1 text-[11px] text-[var(--mkt-muted)]">
+          {BAND_LABEL[buyer.band]} · {buyer.confidence} confidence
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The hero's product surface: three views of the real Buyer Intent screen —
+ * who to target, why now, what to do — rendered from the same sample companies
+ * the demo workspace is seeded with and scored by the same engine. Nothing is
+ * typed in by hand, so the homepage cannot drift from what a visitor sees
+ * after clicking through, and every window says it is sample data.
+ */
+export function IntentPreview() {
+  const now = new Date();
+  const ranked = rankedSampleBuyers(now);
+  const top = ranked[0];
+  const next = recommendNextAction({
+    band: top.band,
+    signals: top.signals.map((s) => ({ signalType: s.type, occurredAt: s.occurredAt })),
+    contacts: top.contacts.map((c, i) => ({ id: String(i), ...c })),
+    buyerTitles: SAMPLE_BUYER_TITLES,
+    now,
+  });
+
+  const tabs = [
+    {
+      id: "who",
+      label: "Who to target",
+      panel: (
+        <Window title="Buyer Intent · ranked">
+          <ol className="divide-y divide-[var(--mkt-line)]">
+            {ranked.slice(0, 5).map((b, i) => (
+              <li key={b.name} className={`flex items-center justify-between gap-3 py-3 ${i === 0 ? "pt-0" : ""}`}>
                 <div className="min-w-0">
-                  <p className="truncate text-[13.5px] font-medium text-[var(--mkt-ink)]">
+                  <p className="truncate text-[14px] font-medium text-[var(--mkt-ink)]">
                     <span className="mr-2 text-xs tabular-nums text-[var(--mkt-muted)]">{i + 1}</span>
                     {b.name}
                   </p>
                   <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--mkt-muted)]">
                     <span className={`size-1.5 rounded-full ${BAND_DOT[b.band]}`} aria-hidden />
-                    {BAND_LABEL[b.band]} · {b.confidence} confidence
+                    {BAND_LABEL[b.band]} · {b.confidence} confidence · {b.industry}
                   </p>
                 </div>
-                <span className="text-lg font-semibold tabular-nums text-[var(--mkt-ink)]">
-                  {b.score}
-                </span>
-              </div>
-            </li>
-          ))}
-        </ol>
-
-        <div className="p-4 sm:p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-[15px] font-semibold text-[var(--mkt-ink)]">{top.name}</p>
-              <p className="mt-0.5 text-xs text-[var(--mkt-muted)]">
-                {top.industry} · {top.companySize} employees · {top.region}
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="text-3xl font-semibold leading-none tabular-nums text-[var(--mkt-ink)]">
-                {top.score}
-              </p>
-              <p className="mt-1 text-[11px] text-[var(--mkt-muted)]">intent score</p>
-            </div>
-          </div>
-          <p className="mb-2 mt-5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--mkt-muted)]">
-            Evidence
-          </p>
-          <EvidenceRows buyer={top} now={now} />
+                <span className="text-xl font-semibold tabular-nums text-[var(--mkt-ink)]">{b.score}</span>
+              </li>
+            ))}
+          </ol>
           <p className="mt-4 border-t border-[var(--mkt-line)] pt-3 text-xs leading-relaxed text-[var(--mkt-muted)]">
             A score ranks companies by dated signals. It is not a probability of purchase.
           </p>
-        </div>
-      </div>
-    </div>
-  );
+        </Window>
+      ),
+    },
+    {
+      id: "why",
+      label: "Why now",
+      panel: (
+        <Window title={`Evidence · ${top.name}`}>
+          <Header buyer={top} />
+          <p className="mb-2 mt-5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--mkt-muted)]">
+            Evidence — each one dated and sourced
+          </p>
+          <EvidenceRows buyer={top} now={now} />
+        </Window>
+      ),
+    },
+    {
+      id: "what",
+      label: "What to do",
+      panel: (
+        <Window title={`Next action · ${top.name}`}>
+          <Header buyer={top} />
+          <dl className="mt-5 grid gap-4 sm:grid-cols-2">
+            <div>
+              <dt className="text-xs text-[var(--mkt-muted)]">Contact</dt>
+              <dd className="text-[14px] font-medium text-[var(--mkt-ink)]">
+                {next.contact ? `${next.contact.name}, ${next.contact.position}` : "None on record"}
+              </dd>
+              <dd className="mt-0.5 text-xs text-[var(--mkt-muted)]">{next.contactReason}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-[var(--mkt-muted)]">Timing</dt>
+              <dd className="text-[14px] font-medium text-[var(--mkt-ink)]">{next.timing.label}</dd>
+              <dd className="mt-0.5 text-xs text-[var(--mkt-muted)]">{next.timing.detail}</dd>
+            </div>
+          </dl>
+          <p className="mt-5 text-[14px] leading-relaxed text-[var(--mkt-ink)]">{next.action}</p>
+          <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-[var(--mkt-line)] pt-4">
+            <span className="rounded-full bg-[var(--mkt-ink)] px-4 py-1.5 text-[13px] font-medium text-[var(--mkt-page)]">
+              Review draft
+            </span>
+            <span className="text-xs text-[var(--mkt-muted)]">You edit and approve. Nothing sends on its own.</span>
+          </div>
+        </Window>
+      ),
+    },
+  ];
+
+  return <PreviewTabs tabs={tabs} />;
 }
