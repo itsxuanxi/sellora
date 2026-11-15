@@ -203,7 +203,12 @@ export async function getRankedBuyers(orgId: string): Promise<BuyerList> {
       breakdown: (snapshot?.components ?? [])
         .filter((c) => c.ruleKey !== "no_signals")
         .sort((x, y) => y.points - x.points)
-        .map((c) => ({ label: c.label, points: c.points, reason: c.reason })),
+        .map((c) => {
+          // Plain words — "Proposal opened, 6 days ago" — not the scorer's
+          // "base × recency" arithmetic, which stays in the stored snapshot.
+          const e = c.signalId ? evidenceById.get(c.signalId) : undefined;
+          return { label: c.label, points: c.points, reason: e ? `${e.label}, ${e.recency}` : c.label };
+        }),
       timeline: timelineIndicator(dated, now),
       readiness: readinessIndicator(dated, now),
       next: recommendNextAction({

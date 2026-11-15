@@ -93,7 +93,7 @@ export function BasisTag({ basis }: { basis: EvidenceBasis }) {
           : "border-dashed border-muted-foreground/50 text-muted-foreground"
       )}
     >
-      {basis === "observed" ? "Observed" : "Inferred"}
+      {basis === "observed" ? "Fact" : "Estimate"}
     </span>
   );
 }

@@ -154,7 +154,7 @@ test("the contact is chosen by the seller's own buyer titles", () => {
     now: NOW,
   });
   assert.equal(rec.contact?.id, "b");
-  assert.match(rec.contactReason, /ICP/);
+  assert.match(rec.contactReason, /you listed/);
   assert.equal(rec.timing.label, "Today");
 });
 

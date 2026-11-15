@@ -128,9 +128,9 @@ export const PLAN_TIERS: PlanTier[] = [
         "Companies Selryn is scoring for you. Sample data and existing customers don't count.",
     },
     features: [
-      { label: "Buyers ranked by intent, with dated evidence" },
-      { label: "Observed and inferred signals, labelled" },
-      { label: "ICP-fit checks and likely decision-makers" },
+      { label: "Buyers ranked by intent, with dated proof" },
+      { label: "Facts and estimates, clearly labelled" },
+      { label: "Fit checks and likely decision-makers" },
       { label: "Drafts you edit and approve — nothing sends itself" },
       { label: "Signal CSV import, re-importable without duplicates" },
       { label: "Deal follow-ups and outcome history" },

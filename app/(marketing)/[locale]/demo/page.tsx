@@ -22,12 +22,12 @@ const STAGES = [
   {
     n: "01",
     phase: "Discover",
-    body: "See which sample companies match the ideal customer profile.",
+    body: "See which sample companies fit your ideal customer.",
   },
   {
     n: "02",
     phase: "Prioritise",
-    body: "Read the dated evidence behind each intent score, observed or inferred.",
+    body: "Read the dated proof behind each score, fact or estimate.",
   },
   {
     n: "03",
@@ -62,7 +62,7 @@ export default function DemoPage() {
         <p className="mt-7 max-w-2xl text-pretty text-[17px] leading-[1.65] text-muted-foreground">
           Fourteen sample companies, scored by the real product. See how Selryn
           ranks them, shows the dated evidence behind each score, separates
-          what was observed from what was inferred, and drafts outreach for
+          facts from estimates, and drafts outreach for
           your approval.
         </p>
 

@@ -56,7 +56,7 @@ export default async function BuyerIntentPage({
     <>
       <PageHeader
         title="Buyer Intent"
-        description="Who is showing real signs of buying, ranked — with the evidence, how recent it is, and how sure we are."
+        description="Who is ready to buy, ranked — with the proof, how recent it is, and how sure we are."
       >
         <Button asChild variant="outline">
           <Link href="/discovery">Find more buyers</Link>
@@ -111,9 +111,9 @@ export default async function BuyerIntentPage({
 
           {!icpConfigured && (
             <p className="mb-5 text-sm text-muted-foreground">
-              Your ICP has no industries, locations or sizes yet, so fit shows as “Unknown”.{" "}
+              Your ideal customer has no industries, locations or sizes yet, so fit shows as “Unknown”.{" "}
               <Link href="/icp" className="underline underline-offset-2">
-                Set your ICP
+                Set it up
               </Link>
               .
             </p>

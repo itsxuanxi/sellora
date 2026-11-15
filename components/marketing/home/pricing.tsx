@@ -69,7 +69,7 @@ export function Pricing({ startHref }: { startHref: string }) {
           Pricing
         </p>
         <h2 className="mt-4 max-w-2xl text-balance text-3xl font-medium leading-[1.12] tracking-tight text-[var(--mkt-ink)] sm:text-4xl md:text-[2.7rem]">
-          Simple pricing that scales with your pipeline, not your headcount.
+          Simple pricing. Your whole team included.
         </h2>
         <p className="mt-5 max-w-2xl text-pretty text-[16px] leading-relaxed text-[var(--mkt-muted)]">
           One meter: how many companies Selryn is tracking. Your whole

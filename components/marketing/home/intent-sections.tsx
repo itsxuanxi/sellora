@@ -13,25 +13,25 @@ import { groupedIntegrationClaims } from "@/lib/marketing/capabilities";
 const QUESTIONS = [
   {
     name: "Buyer Intent",
-    question: "Who is showing real intent, and why?",
-    body: "A 0–100 score where every point traces to a dated, sourced signal — observed facts kept apart from inferences.",
+    question: "Who is ready to buy?",
+    body: "A score from 0 to 100, built from real, dated signals. Every point shows its proof, and facts are kept apart from estimates.",
   },
   {
     name: "Discovery",
-    question: "Who are the right buyers?",
-    body: "Check companies against your ICP and see who likely decides. Imported or synced, never invented.",
+    question: "Who should we go after?",
+    body: "See which companies fit your ideal customer and who likely decides. They come from your data, never made up."
   },
   {
     name: "Next Action",
-    question: "What should we do next?",
-    body: "Who to contact, why now, and a draft you edit and approve. Nothing sends on its own.",
+    question: "What do I do now?",
+    body: "Who to contact, why now, and a draft you review. Nothing is sent without you."
   },
 ];
 
 const RULES = [
-  "No invented contacts, budgets or timelines",
-  "A score prioritises; it is never a probability of buying",
-  "Sample data is labelled wherever it appears",
+  "Nothing made up: no guessed contacts, budgets or timelines",
+  "A score tells you where to look first. It is never a probability of buying",
+  "Sample data is always labelled",
 ];
 
 export function HowItWorks() {
@@ -42,7 +42,7 @@ export function HowItWorks() {
   return (
     <Section id="how-it-works" className="bg-[var(--mkt-page)]">
       <h2 className="max-w-2xl text-balance text-3xl font-medium leading-[1.12] tracking-tight text-[var(--mkt-ink)] sm:text-4xl md:text-[2.7rem]">
-        Three questions. Answered with evidence.
+        Know who to call, and why.
       </h2>
 
       <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-[var(--mkt-line)] bg-[var(--mkt-line)] md:grid-cols-3">

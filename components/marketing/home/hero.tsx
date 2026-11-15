@@ -30,7 +30,7 @@ export function Hero({ startHref }: { startHref: string }) {
       <div className="relative mx-auto grid w-full max-w-[1320px] items-center gap-14 px-5 md:px-8 lg:mx-0 lg:max-w-none lg:grid-cols-[minmax(0,40fr)_minmax(0,60fr)] lg:gap-14 lg:pl-[max(2rem,calc((100vw-1320px)/2))] lg:pr-0 xl:gap-16">
         <div className="min-w-0 max-w-[540px]">
           <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-[var(--mkt-brand-deep)]">
-            AI buyer intent intelligence · for B2B sales teams
+            AI buyer intent · for B2B sales teams
           </p>
 
           <h1 className="mt-4 text-balance text-[2.6rem] font-medium leading-[1.03] tracking-[-0.03em] text-[var(--mkt-ink)] sm:text-[3.4rem] lg:text-[3.7rem] xl:text-[4.1rem]">
@@ -67,9 +67,9 @@ export function Hero({ startHref }: { startHref: string }) {
 
           <ul className="mt-10 flex flex-col items-start gap-y-2 border-t border-[var(--mkt-line)] pt-6 font-mono text-[10px] uppercase tracking-[0.13em] text-[var(--mkt-muted)] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
             {[
-              "Evidence on every score",
-              "Observed vs inferred, labelled",
-              "Nothing sends without your approval",
+              "Every score shows its proof",
+              "Facts and estimates, kept apart",
+              "You approve everything",
             ].map((claim, i) => (
               <li key={claim} className="flex items-center gap-3">
                 {i > 0 && (

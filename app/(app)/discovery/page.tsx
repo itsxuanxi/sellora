@@ -18,9 +18,9 @@ import {
 export const metadata = { title: "Discovery" };
 
 const QUALIFICATION: Record<FitLabel, string> = {
-  Strong: "Matches your ICP",
+  Strong: "Matches your ideal customer",
   Partial: "Review",
-  Weak: "Outside your ICP",
+  Weak: "Not a match",
   Unknown: "Needs firmographic data",
 };
 
@@ -77,7 +77,7 @@ export default async function DiscoveryPage() {
     <>
       <PageHeader
         title="Discovery"
-        description="Bring in the companies you already know about, check them against your ICP, and see who decides. Selryn only lists companies you supply or sync — it never invents them."
+        description="Bring in the companies you already know about, see which ones fit your ideal customer, and who decides. Selryn only lists companies you supply or sync — it never invents them."
       >
         <AccountsToolbar unlinkedContacts={unlinkedContacts} />
       </PageHeader>
@@ -87,12 +87,12 @@ export default async function DiscoveryPage() {
           <div>
             <h2 className="font-medium">Your ideal customer</h2>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              {icp?.idealCustomer ?? "No ICP described yet."}
+              {icp?.idealCustomer ?? "No ideal customer described yet."}
             </p>
           </div>
           <Button asChild variant="outline" size="sm">
             <Link href={icpConfigured ? "/icp" : "/onboarding"}>
-              {icpConfigured ? "Edit ICP" : "Build ICP"}
+              {icpConfigured ? "Edit" : "Set up"}
             </Link>
           </Button>
         </div>
@@ -140,7 +140,7 @@ export default async function DiscoveryPage() {
         <EmptyState
           icon={Building2}
           title="No companies yet"
-          description="Import a signals CSV, connect your CRM, or add a company by hand. Each one is checked against your ICP as soon as it arrives."
+          description="Import a signals CSV, connect your CRM, or add a company by hand. Each one is checked against your ideal customer as soon as it arrives."
         />
       ) : (
         <section aria-label="Companies">
@@ -172,7 +172,7 @@ export default async function DiscoveryPage() {
                       <FitLabelText label={fit.label} />
                       <p className="text-xs text-muted-foreground">{QUALIFICATION[fit.label]}</p>
                       {fit.missed.length > 0 && (
-                        <p className="text-xs text-muted-foreground">Outside: {fit.missed.join(", ")}</p>
+                        <p className="text-xs text-muted-foreground">Not a match: {fit.missed.join(", ")}</p>
                       )}
                     </td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">

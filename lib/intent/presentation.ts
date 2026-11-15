@@ -102,7 +102,7 @@ export function classifyEvidence(input: {
     return {
       basis: "inferred",
       isSample,
-      reason: "No source is recorded for this signal, so it is treated as inferred.",
+      reason: "No source is recorded for this signal, so it is treated as an estimate.",
     };
   }
   return {
@@ -386,9 +386,9 @@ export function pickContact(
   const best = ranked[0];
   const reason =
     best.rank === 3
-      ? `Title matches a buyer title in your ICP${best.c.position ? ` (${best.c.position})` : ""}.`
+      ? `Their title matches one you listed as a buyer${best.c.position ? ` (${best.c.position})` : ""}.`
       : best.rank === 2
-        ? `Senior title (${best.c.position}) — your ICP names no buyer titles that match.`
+        ? `Senior title (${best.c.position}) — none of the buyer titles you listed match.`
         : "The only contact on record; the title does not confirm they decide.";
   return { contact: best.c, reason };
 }

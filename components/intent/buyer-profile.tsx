@@ -67,7 +67,7 @@ export function BuyerProfile({ buyer }: { buyer: BuyerView }) {
         <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{SCORE_DISCLAIMER}</p>
       </header>
 
-      <Section title="Why this buyer">
+      <Section title="Why they matter">
         {buyer.whyNow.length === 0 ? (
           <p className="text-sm text-muted-foreground">No qualifying signals yet.</p>
         ) : (
@@ -87,11 +87,10 @@ export function BuyerProfile({ buyer }: { buyer: BuyerView }) {
         )}
       </Section>
 
-      <Section title={`Evidence (${buyer.evidence.length})`} tour="signal-timeline">
+      <Section title={`The proof (${buyer.evidence.length})`} tour="signal-timeline">
         {buyer.evidence.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Nothing observed in the signal window. Import signals or connect a source on the
-            Discovery page.
+            No recent signals yet. Import some or connect a source in Discovery.
           </p>
         ) : (
           <ul className="divide-y divide-border/60">
@@ -133,7 +132,7 @@ export function BuyerProfile({ buyer }: { buyer: BuyerView }) {
       </Section>
 
       {buyer.breakdown.length > 0 && (
-        <Section title="How the score was built">
+        <Section title="How the score adds up">
           <ul className="space-y-1.5 text-sm">
             {buyer.breakdown.map((c, i) => (
               <li key={i} className="flex items-baseline justify-between gap-4">
@@ -148,11 +147,11 @@ export function BuyerProfile({ buyer }: { buyer: BuyerView }) {
         </Section>
       )}
 
-      <Section title="ICP fit">
+      <Section title="Fit with your ideal customer">
         <p className="text-sm">
           <FitLabelText label={buyer.fit.label} />
           {buyer.fit.score !== null && (
-            <span className="text-muted-foreground"> · {buyer.fit.score}% of the checkable criteria</span>
+            <span className="text-muted-foreground"> · {buyer.fit.score}% match</span>
           )}
         </p>
         <dl className="mt-2 grid gap-1 text-sm sm:grid-cols-3">
@@ -161,17 +160,17 @@ export function BuyerProfile({ buyer }: { buyer: BuyerView }) {
             <dd>{buyer.fit.matched.join(", ") || "—"}</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted-foreground">Outside your ICP</dt>
+            <dt className="text-xs text-muted-foreground">Not a match</dt>
             <dd>{buyer.fit.missed.join(", ") || "—"}</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted-foreground">Can&apos;t tell</dt>
+            <dt className="text-xs text-muted-foreground">Unknown</dt>
             <dd>{buyer.fit.unknown.join(", ") || "—"}</dd>
           </div>
         </dl>
       </Section>
 
-      <Section title="Timing and readiness — from evidence only">
+      <Section title="Timing and budget — only what the proof shows">
         <div className="grid gap-4 sm:grid-cols-2">
           {[
             { k: "Buying timeline", v: buyer.timeline },
@@ -210,7 +209,7 @@ export function BuyerProfile({ buyer }: { buyer: BuyerView }) {
         )}
       </Section>
 
-      <Section title="Recommended next action" tour="next-action">
+      <Section title="What to do next" tour="next-action">
         <NextActionPanel buyer={buyer} />
       </Section>
     </article>

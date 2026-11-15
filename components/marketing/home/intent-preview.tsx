@@ -64,7 +64,7 @@ export function BasisPill({ basis }: { basis: "observed" | "inferred" }) {
           : "rounded border border-dashed border-[var(--mkt-muted)]/60 px-1.5 py-px font-mono text-[9.5px] uppercase tracking-[0.1em] text-[var(--mkt-muted)]"
       }
     >
-      {basis}
+      {basis === "observed" ? "fact" : "estimate"}
     </span>
   );
 }
@@ -193,7 +193,7 @@ export function IntentPreview() {
         <Window title={`Evidence · ${top.name}`}>
           <Header buyer={top} />
           <p className="mb-2 mt-5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--mkt-muted)]">
-            Evidence — each one dated and sourced
+            The proof — each one dated and sourced
           </p>
           <EvidenceRows buyer={top} now={now} />
         </Window>
