@@ -57,14 +57,14 @@ export function PreviewTabs({
                 setActive(i);
                 setManual(true);
               }}
-              className={`rounded-xl border px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mkt-brand)] sm:px-5 sm:py-4 ${
+              className={`rounded-xl border px-3 py-3 text-left lg:py-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mkt-brand)] sm:px-5 ${
                 on
                   ? "border-[var(--mkt-brand)] bg-[var(--mkt-surface)]"
                   : "border-[var(--mkt-line)] bg-[var(--mkt-surface-2)]/60 hover:border-[var(--mkt-muted)]/40"
               }`}
             >
               <span
-                className={`block font-mono text-[10px] uppercase tracking-[0.14em] sm:text-[11.5px] ${
+                className={`block font-mono text-[10px] uppercase tracking-[0.14em] sm:text-[11.5px] lg:text-[13px] ${
                   on ? "text-[var(--mkt-brand-deep)]" : "text-[var(--mkt-muted)]"
                 }`}
               >

@@ -81,9 +81,9 @@ export function EvidenceRows({ buyer, now }: { buyer: RankedSampleBuyer; now: Da
             sourceUrl: s.url,
           });
           return (
-            <li key={s.title} className="py-3 first:pt-0 last:pb-0">
+            <li key={s.title} className="py-3 first:pt-0 last:pb-0 lg:py-4">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="text-[13.5px] font-medium text-[var(--mkt-ink)]">
+                <span className="text-[14.5px] font-medium text-[var(--mkt-ink)] lg:text-[16px]">
                   {SIGNAL_LABELS[s.type]}
                 </span>
                 <BasisPill basis={cls.basis} />
@@ -91,7 +91,7 @@ export function EvidenceRows({ buyer, now }: { buyer: RankedSampleBuyer; now: Da
                   {recencyLabel(s.occurredAt, now)}
                 </span>
               </div>
-              <p className="mt-1 text-[13px] leading-snug text-[var(--mkt-muted)]">
+              <p className="mt-1 text-[13px] leading-snug text-[var(--mkt-muted)] lg:text-[14.5px]">
                 {s.evidence}
               </p>
             </li>
@@ -114,7 +114,7 @@ function Window({ title, children }: { title: string; children: React.ReactNode 
           Sample data
         </span>
       </div>
-      <div className="min-h-[360px] p-4 sm:p-5">{children}</div>
+      <div className="min-h-[420px] p-5 sm:p-7 lg:min-h-[min(620px,64vh)]">{children}</div>
     </div>
   );
 }
@@ -123,13 +123,13 @@ function Header({ buyer }: { buyer: RankedSampleBuyer }) {
   return (
     <div className="flex items-start justify-between gap-3">
       <div>
-        <p className="text-[17px] font-semibold text-[var(--mkt-ink)]">{buyer.name}</p>
+        <p className="text-[19px] font-semibold text-[var(--mkt-ink)] lg:text-[24px]">{buyer.name}</p>
         <p className="mt-0.5 text-xs text-[var(--mkt-muted)]">
           {buyer.industry} · {buyer.companySize} employees · {buyer.region}
         </p>
       </div>
       <div className="text-right">
-        <p className="text-3xl font-semibold leading-none tabular-nums text-[var(--mkt-ink)]">{buyer.score}</p>
+        <p className="text-4xl font-semibold leading-none tabular-nums text-[var(--mkt-ink)] lg:text-5xl">{buyer.score}</p>
         <p className="mt-1 text-[11px] text-[var(--mkt-muted)]">
           {BAND_LABEL[buyer.band]} · {buyer.confidence} confidence
         </p>
@@ -165,22 +165,22 @@ export function IntentPreview() {
         <Window title="Buyer Intent · ranked">
           <ol className="divide-y divide-[var(--mkt-line)]">
             {ranked.slice(0, 5).map((b, i) => (
-              <li key={b.name} className={`flex items-center justify-between gap-3 py-3 ${i === 0 ? "pt-0" : ""}`}>
+              <li key={b.name} className={`flex items-center justify-between gap-3 py-3.5 lg:py-[22px] ${i === 0 ? "pt-0" : ""}`}>
                 <div className="min-w-0">
-                  <p className="truncate text-[14px] font-medium text-[var(--mkt-ink)]">
+                  <p className="truncate text-[15px] font-medium lg:text-[18px] text-[var(--mkt-ink)]">
                     <span className="mr-2 text-xs tabular-nums text-[var(--mkt-muted)]">{i + 1}</span>
                     {b.name}
                   </p>
-                  <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--mkt-muted)]">
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--mkt-muted)] lg:text-[13.5px]">
                     <span className={`size-1.5 rounded-full ${BAND_DOT[b.band]}`} aria-hidden />
                     {BAND_LABEL[b.band]} · {b.confidence} confidence · {b.industry}
                   </p>
                 </div>
-                <span className="text-xl font-semibold tabular-nums text-[var(--mkt-ink)]">{b.score}</span>
+                <span className="text-2xl font-semibold tabular-nums text-[var(--mkt-ink)] lg:text-[34px]">{b.score}</span>
               </li>
             ))}
           </ol>
-          <p className="mt-4 border-t border-[var(--mkt-line)] pt-3 text-xs leading-relaxed text-[var(--mkt-muted)]">
+          <p className="mt-5 border-t border-[var(--mkt-line)] pt-4 text-xs leading-relaxed lg:text-[13px] text-[var(--mkt-muted)]">
             A score ranks companies by dated signals. It is not a probability of purchase.
           </p>
         </Window>
@@ -205,10 +205,10 @@ export function IntentPreview() {
       panel: (
         <Window title={`Next action · ${top.name}`}>
           <Header buyer={top} />
-          <dl className="mt-5 grid gap-4 sm:grid-cols-2">
+          <dl className="mt-6 grid gap-5 sm:grid-cols-2">
             <div>
               <dt className="text-xs text-[var(--mkt-muted)]">Contact</dt>
-              <dd className="text-[14px] font-medium text-[var(--mkt-ink)]">
+              <dd className="text-[15px] font-medium text-[var(--mkt-ink)] lg:text-[17px]">
                 {next.contact ? `${next.contact.name}, ${next.contact.position}` : "None on record"}
               </dd>
               <dd className="mt-0.5 text-xs text-[var(--mkt-muted)]">{next.contactReason}</dd>
@@ -219,7 +219,7 @@ export function IntentPreview() {
               <dd className="mt-0.5 text-xs text-[var(--mkt-muted)]">{next.timing.detail}</dd>
             </div>
           </dl>
-          <p className="mt-5 text-[14px] leading-relaxed text-[var(--mkt-ink)]">{next.action}</p>
+          <p className="mt-6 text-[15px] leading-relaxed text-[var(--mkt-ink)] lg:text-[17px]">{next.action}</p>
           <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-[var(--mkt-line)] pt-4">
             <span className="rounded-full bg-[var(--mkt-ink)] px-4 py-1.5 text-[13px] font-medium text-[var(--mkt-page)]">
               Review draft
