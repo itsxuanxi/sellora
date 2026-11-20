@@ -12,19 +12,19 @@ import { groupedIntegrationClaims } from "@/lib/marketing/capabilities";
 
 const QUESTIONS = [
   {
-    name: "Buyer Intent",
-    question: "Who is ready to buy?",
-    body: "A score from 0 to 100, built from real, dated signals. Every point shows its proof, and facts are kept apart from estimates.",
+    name: "Who first",
+    question: "Who is worth my time today?",
+    body: "Your contacts and target companies, ranked from 0 to 100 by real, dated signals. A score tells you where to look first.",
   },
   {
-    name: "Discovery",
-    question: "Who should we go after?",
-    body: "See which companies fit your ideal customer and who likely decides. They come from your data, never made up."
+    name: "Why now",
+    question: "What is the reason?",
+    body: "Every ranking shows its proof: what happened, when, and where it came from. Facts are kept apart from estimates.",
   },
   {
-    name: "Next Action",
-    question: "What do I do now?",
-    body: "Who to contact, why now, and a draft you review. Nothing is sent without you."
+    name: "What to say",
+    question: "What do I say first?",
+    body: "A contact, a timing and an opening line drafted from that evidence. You review it, and nothing is sent without you.",
   },
 ];
 
@@ -42,7 +42,7 @@ export function HowItWorks() {
   return (
     <Section id="how-it-works" className="bg-[var(--mkt-page)]">
       <h2 className="max-w-2xl text-balance text-3xl font-medium leading-[1.12] tracking-tight text-[var(--mkt-ink)] sm:text-4xl md:text-[2.7rem]">
-        Know who to call, and why.
+        Spend your calls on the right people.
       </h2>
 
       <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-[var(--mkt-line)] bg-[var(--mkt-line)] md:grid-cols-3">
@@ -68,8 +68,9 @@ export function HowItWorks() {
       </ul>
 
       <p className="mt-6 max-w-3xl text-[13.5px] leading-relaxed text-[var(--mkt-muted)]">
-        Works with what you bring: {live.join(", ")}. Live job-board, funding and
-        technographic feeds are not connected yet.
+        Starts from what you bring: {live.join(", ")}. No list yet? Describe
+        your ideal customer and begin with companies that fit. Live job-board,
+        funding and technographic feeds are not connected yet.
       </p>
     </Section>
   );

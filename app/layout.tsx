@@ -26,15 +26,15 @@ const brandNarrow = Archivo_Narrow({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
   title: {
-    default: "Selryn — Identify high-intent buyers",
+    default: "Selryn — Know who to contact first",
     template: "%s · Selryn",
   },
   description:
-    "AI buyer intent intelligence for B2B sales teams. Discover the right companies, understand real buying signals, and focus on the opportunities most likely to convert. Every score shows its evidence, and nothing sends without you.",
+    "AI sales prioritization for small B2B teams. Selryn ranks the people and companies you already have, shows why each is worth contacting now, and drafts the first line. Every score shows its evidence, and nothing sends without you.",
   openGraph: {
-    title: "Selryn — Identify high-intent buyers",
+    title: "Selryn — Know who to contact first",
     description:
-      "Know who to contact. Understand why. Act at the right time. Selryn ranks buyers by dated, sourced signals and separates facts from estimates.",
+      "Who to contact. Why now. What to say first. Selryn ranks buyers by dated, sourced signals and separates facts from estimates.",
     siteName: "Selryn",
   },
 };

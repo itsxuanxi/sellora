@@ -40,7 +40,7 @@ export function TourComplete({
         </div>
 
         <h2 className="mt-4 text-balance text-3xl font-semibold leading-[1.1] tracking-tight sm:text-4xl">
-          Know who to contact. Understand why. Act at the right time.
+          Who to contact. Why now. What to say first.
         </h2>
 
         <ul className="mt-6 space-y-3 text-[15px] leading-relaxed text-muted-foreground">

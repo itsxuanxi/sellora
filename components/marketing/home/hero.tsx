@@ -30,20 +30,21 @@ export function Hero({ startHref }: { startHref: string }) {
       <div className="relative mx-auto grid w-full max-w-[1320px] items-center gap-14 px-5 md:px-8 lg:mx-0 lg:max-w-none lg:grid-cols-[minmax(0,40fr)_minmax(0,60fr)] lg:gap-14 lg:pl-[max(2rem,calc((100vw-1320px)/2))] lg:pr-0 xl:gap-16">
         <div className="min-w-0 max-w-[540px]">
           <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-[var(--mkt-brand-deep)]">
-            AI buyer intent · for B2B sales teams
+            AI sales prioritization · for small B2B teams
           </p>
 
           <h1 className="mt-4 text-balance text-[2.6rem] font-medium leading-[1.03] tracking-[-0.03em] text-[var(--mkt-ink)] sm:text-[3.4rem] lg:text-[3.7rem] xl:text-[4.1rem]">
-            Identify High-Intent Buyers.
+            Know who to contact first.
           </h1>
 
           <p className="mt-7 max-w-[30rem] text-pretty text-[17px] leading-[1.6] text-[var(--mkt-muted)]">
-            Discover the right companies, understand real buying signals, and
-            focus your sales efforts where they matter most.
+            Selryn ranks the people and companies you already have, shows the
+            dated, sourced reason each one is worth your time now, and drafts
+            the first line to say.
           </p>
 
           <p className="mt-4 text-[15px] font-medium text-[var(--mkt-ink)]">
-            Know who to contact. Understand why. Act at the right time.
+            Who to contact. Why now. What to say first.
           </p>
 
           <div className="mt-9 flex flex-wrap items-center gap-3">

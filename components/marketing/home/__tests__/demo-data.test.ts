@@ -141,9 +141,11 @@ test("homepage copy never presents a score as a purchase probability", () => {
   }
 });
 
-test("the homepage is positioned on buyer intent, not on the product it replaced", () => {
+test("the homepage is positioned on sales prioritization, not on the product it replaced", () => {
   const copy = ["hero.tsx", "intent-sections.tsx", "pricing.tsx"].map(read).join(" ").toLowerCase();
-  assert.match(copy, /identify high-intent buyers/);
+  assert.match(copy, /know who to contact first/);
+  assert.match(copy, /why now/);
+  assert.match(copy, /what to say first/);
   for (const dropped of ["proposals that went quiet", "small b2b agencies", "went quiet"]) {
     assert.ok(!copy.includes(dropped), `homepage still says "${dropped}"`);
   }
