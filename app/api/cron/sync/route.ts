@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { safeEqual } from "@/lib/security/crypto";
 import { claimDueJobs, runJob } from "@/lib/integrations/sync-runner";
 import { runHubspotJob } from "@/lib/integrations/hubspot/sync";
+import { syncDueMailboxes } from "@/lib/integrations/gmail/sync";
 import { sweepNonResponses } from "@/lib/revenue/loop";
 import { db } from "@/lib/db";
 
@@ -99,6 +100,15 @@ export async function GET(req: Request) {
     results.push({ jobId: job.id, objectType: job.objectType, status });
   }
 
+  // Connected mailboxes. Correspondence becomes buying signals as part of each
+  // sync, so without this step a connected Gmail would never produce any.
+  let mailboxes: { orgId: string; fetched: number; errors: number }[] = [];
+  try {
+    mailboxes = await syncDueMailboxes();
+  } catch (err) {
+    console.error("[cron] mailbox sync failed:", err);
+  }
+
   // Housekeeping that also needs a heartbeat: an action whose reply window
   // closed with nothing recorded becomes an explicit no_response, because
   // silence is a result and a blank row would inflate every response rate.
@@ -114,6 +124,7 @@ export async function GET(req: Request) {
     ok: true,
     jobsRun: results.length,
     results,
+    mailboxesSynced: mailboxes.length,
     nonResponses,
     durationMs: Date.now() - started,
   });
