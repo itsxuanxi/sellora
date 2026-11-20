@@ -7,6 +7,8 @@ import { BuyerList } from "@/components/intent/buyer-list";
 import { BuyerProfile } from "@/components/intent/buyer-profile";
 import { requireSession } from "@/lib/auth";
 import { getRankedBuyers } from "@/lib/intent/buyers";
+import { getTrackRecord } from "@/lib/intent/track-record-data";
+import { TrackRecordPanel } from "@/components/intent/track-record-panel";
 import { type IntentBand } from "@/lib/intent/presentation";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +35,10 @@ export default async function BuyerIntentPage({
   searchParams: Promise<{ buyer?: string; band?: string }>;
 }) {
   const [session, params] = await Promise.all([requireSession(), searchParams]);
-  const { buyers, icpConfigured } = await getRankedBuyers(session.orgId);
+  const [{ buyers, icpConfigured }, trackRecord] = await Promise.all([
+    getRankedBuyers(session.orgId),
+    getTrackRecord(session.orgId),
+  ]);
 
   const band = (["high", "medium", "low"] as const).find((b) => b === params.band);
   const visible = band ? buyers.filter((b) => b.band === band) : buyers;
@@ -56,7 +61,7 @@ export default async function BuyerIntentPage({
     <>
       <PageHeader
         title="Buyer Intent"
-        description="Who is ready to buy, ranked — with the proof, how recent it is, and how sure we are."
+        description="Who to contact first, ranked — with the proof, how recent it is, and how sure we are."
       >
         <Button asChild variant="outline">
           <Link href="/discovery">Find more buyers</Link>
@@ -85,6 +90,8 @@ export default async function BuyerIntentPage({
         </EmptyState>
       ) : (
         <>
+          <TrackRecordPanel record={trackRecord} />
+
           <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2">
             <nav aria-label="Filter by intent" className="flex gap-1.5">
               {FILTERS.map((f) => {
