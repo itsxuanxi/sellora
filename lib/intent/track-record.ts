@@ -54,6 +54,18 @@ export interface TrackRecord {
   needed: number;
 }
 
+export type Judgment3 = "relevant" | "not_relevant" | null;
+
+/**
+ * The call a buyer is currently carrying, from their latest feedback label.
+ * Stage labels (meeting booked, qualified, won) imply relevant.
+ */
+export function currentJudgment(latestLabel: string | null | undefined): Judgment3 {
+  if (!latestLabel) return null;
+  const p = isPositive(latestLabel);
+  return p === null ? null : p ? "relevant" : "not_relevant";
+}
+
 function isPositive(label: string): boolean | null {
   if ((POSITIVE_LABELS as readonly string[]).includes(label)) return true;
   if ((NEGATIVE_LABELS as readonly string[]).includes(label)) return false;

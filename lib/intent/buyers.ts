@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { SIGNAL_LABELS, signalFamily, type SignalType } from "@/lib/intent/config";
+import { currentJudgment, type Judgment3 } from "@/lib/intent/track-record";
 import {
   classifyEvidence,
   freshness,
@@ -76,6 +77,8 @@ export interface BuyerView {
     summary: string | null;
   } | null;
   campaignId: string | null;
+  /** The call the user last made on this buyer, if any. */
+  judgment: Judgment3;
 }
 
 export interface BuyerList {
@@ -124,6 +127,7 @@ export async function getRankedBuyers(orgId: string): Promise<BuyerList> {
           include: { components: true },
         },
         outreachDrafts: { orderBy: { createdAt: "desc" }, take: 1 },
+        userFeedback: { orderBy: { createdAt: "desc" }, take: 1, select: { label: true } },
         campaignMemberships: { take: 1 },
       },
     }),
@@ -231,6 +235,7 @@ export async function getRankedBuyers(orgId: string): Promise<BuyerList> {
           }
         : null,
       campaignId: a.campaignMemberships[0]?.campaignId ?? draft?.campaignId ?? null,
+      judgment: currentJudgment(a.userFeedback[0]?.label),
     };
   });
 

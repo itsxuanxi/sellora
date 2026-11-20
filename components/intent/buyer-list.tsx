@@ -42,6 +42,11 @@ export function BuyerList({
                     <FitLabelText label={b.fit.label} />
                     <span>{confidenceText(b.confidence)}</span>
                     {b.isSample && <SampleTag />}
+                    {b.judgment && (
+                      <span className="rounded-full border border-border/70 px-1.5 py-px text-[11px]">
+                        {b.judgment === "relevant" ? "You: relevant" : "You: not relevant"}
+                      </span>
+                    )}
                   </div>
                 </div>
                 <ScoreMeter score={b.score} band={b.band} />

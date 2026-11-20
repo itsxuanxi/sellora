@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildTrackRecord,
   trackRecordSentence,
+  currentJudgment,
   MIN_JUDGMENTS,
   type Judgment,
   type SnapshotPoint,
@@ -55,6 +56,14 @@ test("a buyer counts once, by their latest call", () => {
 test("labels that are not a relevance call are ignored", () => {
   const r = buildTrackRecord([judge("a", "something_else", 2)], [snap("a", 85, 1)]);
   assert.equal(r.total, 0);
+});
+
+test("a buyer's current call follows their latest label", () => {
+  assert.equal(currentJudgment(null), null);
+  assert.equal(currentJudgment("relevant"), "relevant");
+  assert.equal(currentJudgment("not_relevant"), "not_relevant");
+  assert.equal(currentJudgment("won"), "relevant", "a stage implies relevant");
+  assert.equal(currentJudgment("something_else"), null);
 });
 
 test("below High pools medium and low", () => {

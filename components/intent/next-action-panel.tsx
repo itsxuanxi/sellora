@@ -41,7 +41,12 @@ export function NextActionPanel({ buyer }: { buyer: BuyerView }) {
         data-tour="action-console"
         className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4"
       >
-        <FeedbackButtons accountId={buyer.id} draftId={buyer.draft?.id} />
+        <FeedbackButtons
+          accountId={buyer.id}
+          draftId={buyer.draft?.id}
+          current={buyer.judgment}
+          isSample={buyer.isSample}
+        />
         <div className="flex flex-col items-end gap-1">
           {buyer.band !== "low" && contact ? (
             <DraftActions accountId={buyer.id} campaignId={buyer.campaignId} draft={buyer.draft} />
