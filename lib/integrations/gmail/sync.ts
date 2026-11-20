@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { ingestMessages, relinkOrphanMessages } from "@/lib/messages/ingest";
+import { deriveAndStoreEmailSignals } from "@/lib/intent/email-ingest";
 import { GMAIL_PROVIDER, getAccessToken } from "@/lib/integrations/gmail/oauth";
 import {
   buildQuery,
@@ -140,6 +141,16 @@ export async function syncGmail(orgId: string): Promise<GmailSyncReport> {
     for (const f of ingest.failures) report.errors.push(`${f.externalId}: ${f.message}`);
 
     report.relinked = await relinkOrphanMessages(orgId);
+
+    // Correspondence is evidence. A failure here must not fail the mailbox
+    // sync that already succeeded; it is reported and the next run retries.
+    try {
+      await deriveAndStoreEmailSignals(orgId);
+    } catch (err) {
+      report.errors.push(
+        `Could not turn messages into signals: ${err instanceof Error ? err.message : "unknown error"}`
+      );
+    }
 
     await db.integrationConnection.update({
       where: { id: conn.id },
