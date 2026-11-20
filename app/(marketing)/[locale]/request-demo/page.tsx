@@ -39,13 +39,12 @@ const POINTS = [
  * strip of invented marks is the exact kind of claim this product is built to
  * argue against. Saying who it is built for is true and costs nothing.
  */
-// Roles, not industries: the product is for whoever decides which accounts to
-// work, in whatever B2B market they sell.
+// Who decides each day who to contact, at the small firms that sell proposals.
+// Sales leaders and revenue operations want forecasts, which is another product.
 const AUDIENCE = [
   "Founder-led sales",
-  "Sales leaders",
-  "Account executives",
-  "Revenue operations",
+  "Agency and consultancy owners",
+  "Account executives at small firms",
 ];
 
 export default function RequestDemoPage() {
@@ -115,7 +114,7 @@ export default function RequestDemoPage() {
 
           <div className="mt-10 border-t border-[var(--mkt-line)] pt-6">
             <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--mkt-muted)]">
-              Built for B2B sales teams
+              Built for founders and small teams who sell proposals
             </p>
             <p className="mt-3 text-[14px] leading-relaxed text-[var(--mkt-muted)]">
               {AUDIENCE.join(" · ")}
