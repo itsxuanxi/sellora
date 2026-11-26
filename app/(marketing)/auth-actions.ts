@@ -1,6 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { prepareBuyers } from "@/lib/intent/autopilot";
 import {
   createSandboxWorkspace,
   isClerkEnabled,
@@ -273,6 +275,14 @@ export async function signInToDemo(
     if (!existing?.org.isSample) {
       const sandbox = await createSandboxWorkspace();
       await createSession(sandbox.id);
+      // Drafted once the visitor is already inside: waiting for it here kept
+      // them on a spinner. Sample drafts use the local template, so preparing
+      // all of them is free, and the tour reaches the draft a few steps in.
+      after(() =>
+        prepareBuyers(sandbox.orgId, { limit: 20 }).catch((err) =>
+          console.error("[sandbox] could not prepare drafts:", err)
+        )
+      );
     }
   } catch (err) {
     // Returned, not thrown: the caller renders the reason and offers a retry.

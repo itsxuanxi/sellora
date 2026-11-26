@@ -114,16 +114,6 @@ export async function createSandboxWorkspace(): Promise<SessionContext> {
   });
 
   await seedSampleData(db, org.id, { applyIdentity: true });
-  // The sandbox opens with the work already prepared, as a real workspace
-  // would after an import. A failure here must not block entry to the demo.
-  try {
-    const { prepareBuyers } = await import("@/lib/intent/autopilot");
-    // Sample drafts use the local template, so preparing all of them is free.
-    await prepareBuyers(org.id, { limit: 20 });
-  } catch (err) {
-    console.error("[sandbox] could not prepare drafts:", err);
-  }
-
   return db.user.findUniqueOrThrow({ where: { clerkId: authId }, include: userInclude });
 }
 
