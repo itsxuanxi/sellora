@@ -3,7 +3,7 @@
  *
  * The homepage used to run animated scripted demos from this file; those are
  * gone, replaced by the real Buyer Intent screen rendered from the sample
- * dataset (see `intent-preview.tsx`). What remains is the part that is a
+ * dataset (see `agent-run.ts`). What remains is the part that is a
  * claim about the deployment rather than a picture of the product.
  */
 

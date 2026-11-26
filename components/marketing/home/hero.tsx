@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { AutoBrief } from "@/components/marketing/home/auto-brief";
+import { ProductReplay, ReplayNote } from "@/components/marketing/home/agent-views";
 
 /**
  * Screen 1 — the claim, and the evidence for it.
  *
- * Left: one sentence of positioning and the two ways in. Right: one buyer's
- * brief being prepared, on labelled sample data. The product surface
+ * Left: one sentence of positioning and the two ways in. Right: who to
+ * target, why now and what to do, replayed on labelled sample data. The product surface
  * takes the larger column, and both columns line up with the nav and footer.
  *
  * min-w-0 on both grid columns is load-bearing: grid items default to
@@ -83,7 +83,8 @@ export function Hero({ startHref }: { startHref: string }) {
         </div>
 
         <div className="relative min-w-0">
-          <AutoBrief />
+          <ProductReplay />
+          <ReplayNote className="mt-3" />
         </div>
       </div>
     </section>

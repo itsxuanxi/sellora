@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Send } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
+import { AutoRefresh } from "@/components/intent/auto-refresh";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { NextActionPanel } from "@/components/intent/next-action-panel";
@@ -40,6 +41,7 @@ export default async function NextActionsPage() {
 
   return (
     <>
+      <AutoRefresh />
       <PageHeader
         title="Next Actions"
         description="Selryn scores, checks and drafts after every import and once a day. You make every final call — it never sends anything on its own."

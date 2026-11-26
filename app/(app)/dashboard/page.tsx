@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Radar } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
+import { AutoRefresh } from "@/components/intent/auto-refresh";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { BuyerList } from "@/components/intent/buyer-list";
@@ -59,6 +60,7 @@ export default async function BuyerIntentPage({
 
   return (
     <>
+      <AutoRefresh />
       <PageHeader
         title="Buyer Intent"
         description="Who to contact first, ranked — with the proof, how recent it is, and how sure we are."

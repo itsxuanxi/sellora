@@ -100,6 +100,14 @@ export interface DraftState {
   updatedAt: Date;
 }
 
+/**
+ * A waiting draft is out of date when a signal reached Selryn after the draft
+ * was last written or edited.
+ */
+export function isDraftOutdated(draft: DraftState | null, newestDetectedAt: Date | null): boolean {
+  return Boolean(draft?.status === "DRAFT" && newestDetectedAt && newestDetectedAt > draft.updatedAt);
+}
+
 interface StageInput {
   band: IntentBand;
   judgment: "relevant" | "not_relevant" | null;

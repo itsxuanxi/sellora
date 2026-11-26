@@ -4,12 +4,15 @@ import { HowItWorks } from "@/components/marketing/home/intent-sections";
 import { Pricing } from "@/components/marketing/home/pricing";
 import { getAuthState } from "@/lib/auth";
 
+// The sample replay prints dates, so the page is rebuilt daily to keep them current.
+export const revalidate = 86400;
+
 /**
  * The Selryn home page.
  *
- *   1. Hero          → what it is, as one buyer's brief being prepared
- *   2. Pipeline      → what runs on its own and where it stops, on the real screen
- *   3. How it works  → three questions, the rules it keeps, what is connected
+ *   1. Hero          → what it is: who, why now, what to do, replayed
+ *   2. Pipeline      → what runs on its own and where it stops
+ *   3. How it works  → the nine steps, three questions, rules and connections
  *   4. Pricing       → what it costs, and how to start
  *
  * Every product surface on this page is rendered from the sample dataset by

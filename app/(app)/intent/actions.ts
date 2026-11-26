@@ -286,6 +286,27 @@ export async function generateDraft(
   }
 }
 
+/** Replaces a waiting draft with one built from the latest evidence. */
+export async function redraft(accountId: string, draftId: string): Promise<ActionResult> {
+  try {
+    const session = await requireSession();
+    const old = await db.outreachDraft.findFirst({
+      where: { id: draftId, accountId, orgId: session.orgId, status: "DRAFT" },
+    });
+    if (!old) return { ok: false, error: "That draft is no longer waiting." };
+    await createOutreachDraftForAccount(session, old.campaignId, accountId, {
+      useModel: !session.org.isSample,
+    });
+    // Retired only once its replacement exists, so a failure keeps the old one,
+    // and retired so it can't be approved from another screen.
+    await db.outreachDraft.update({ where: { id: old.id }, data: { status: "REJECTED" } });
+    revalidateIntent(old.campaignId, accountId);
+    return { ok: true, data: undefined };
+  } catch (err) {
+    return actionError(err, "Could not redraft. The earlier draft is unchanged.");
+  }
+}
+
 export async function approveDraft(draftId: string): Promise<ActionResult> {
   try {
     const session = await requireSession();

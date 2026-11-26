@@ -6,8 +6,8 @@ import {
   INTEGRATION_CATALOG,
   TRUST_POINTS,
 } from "@/components/marketing/home/demo-data";
-import { sampleBrief } from "@/components/marketing/home/brief-sample";
-import { rankedSampleBuyers } from "@/components/marketing/home/intent-preview";
+import { rankedSampleBuyers, sampleRun } from "@/components/marketing/home/agent-run";
+import { STAGES, STEPS, buildTicks, lineCounts, shown, stageEnd } from "@/components/marketing/home/run-timeline";
 import { classifyEvidence } from "@/lib/intent/presentation";
 
 // The homepage makes claims about the product. These guard the claims, not the
@@ -85,7 +85,8 @@ const HOME = path.join(process.cwd(), "components/marketing/home");
 const read = (f: string) => readFileSync(path.join(HOME, f), "utf8");
 
 test("the hero's product window says it is sample data, inside the window", () => {
-  assert.match(read("intent-preview.tsx"), /Sample data/);
+  assert.match(read("replay-parts.tsx"), /Sample data · simulated replay/);
+  for (const view of ["agent-stage.tsx", "agent-log.tsx"]) assert.match(read(view), /<SampleBadge \/>/);
 });
 
 test("the preview is ranked by the real engine, highest score first", () => {
@@ -114,9 +115,11 @@ test("the sample set contains an inference, so the distinction is demonstrable",
 test("homepage copy never presents a score as a purchase probability", () => {
   const copy = [
     "hero.tsx",
-    "intent-preview.tsx",
-    "brief-sample.ts",
-    "brief-player.tsx",
+    "agent-run.ts",
+    "agent-stage.tsx",
+    "agent-log.tsx",
+    "agent-views.tsx",
+    "run-timeline.ts",
     "pipeline.tsx",
     "intent-sections.tsx",
     "pricing.tsx",
@@ -156,16 +159,48 @@ test("the homepage is positioned on sales prioritization, not on the product it 
 });
 
 test("nothing on the homepage claims the product sends on its own", () => {
-  const copy = ["hero.tsx", "brief-player.tsx", "pipeline.tsx", "intent-sections.tsx"].map(read).join(" ").toLowerCase();
+  const copy = ["hero.tsx", "agent-stage.tsx", "agent-log.tsx", "agent-views.tsx", "pipeline.tsx", "intent-sections.tsx"].map(read).join(" ").toLowerCase();
   for (const banned of ["auto-send", "autopilot", "sends for you", "automatically send"]) {
     assert.ok(!copy.includes(banned), `homepage says "${banned}"`);
   }
 });
 
-test("the hero brief shows the engine's own score, and says it is sample data", () => {
+// ── The replay ────────────────────────────────────────────────────────────
+
+test("the replay runs the nine workflow steps in order, across the three stages", () => {
+  assert.deepEqual(
+    STEPS.map((s) => s.label.split(" ")[0]),
+    ["Analyzing", "Detecting", "Evaluating", "Verifying", "Calculating", "Ranking", "Identifying", "Explaining", "Generating"]
+  );
+  const order = STEPS.map((s) => STAGES.findIndex((x) => x.id === s.stage));
+  assert.deepEqual(order, [...order].sort((a, b) => a - b), "stages are not contiguous");
+});
+
+test("results appear one line at a time, and the last tick shows them all", () => {
+  const counts = lineCounts(sampleRun(new Date()));
+  const ticks = buildTicks(counts);
+  for (let at = 1; at < ticks.length; at++) {
+    const added = STEPS.reduce((n, s) => n + shown(ticks, at, s.id) - shown(ticks, at - 1, s.id), 0);
+    assert.ok(added === 0 || added === 1, `tick ${at} revealed ${added} lines`);
+  }
+  for (const s of STEPS) assert.equal(shown(ticks, ticks.length - 1, s.id), counts[s.id]);
+  assert.equal(stageEnd(ticks, "what"), ticks.length - 1);
+});
+
+test("the replay shows the engine's own scores and ranking", () => {
   const now = new Date();
-  const brief = sampleBrief(now);
-  assert.equal(brief.score, rankedSampleBuyers(now)[0].score);
-  assert.ok(brief.checks.length > 0 && brief.evidence.length > 0);
-  assert.match(read("brief-player.tsx"), /Sample data/);
+  const run = sampleRun(now);
+  const ranked = rankedSampleBuyers(now);
+  for (const c of run.companies) {
+    assert.equal(ranked.find((b) => b.name === c.name)!.score, c.score);
+    assert.equal(c.facts + c.estimates, c.signals);
+  }
+  const byRank = [...run.companies].sort((a, b) => a.rank - b.rank);
+  assert.deepEqual(byRank.map((c) => c.score), ranked.map((b) => b.score));
+  assert.equal(run.top.name, ranked[0].name);
+});
+
+test("a company with no readiness record is told so, not given one", () => {
+  const run = sampleRun(new Date());
+  assert.ok(run.companies.some((c) => !c.readiness.supported && /no budget evidence/i.test(c.readiness.label)));
 });

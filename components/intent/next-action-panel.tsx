@@ -1,5 +1,6 @@
 import type { BuyerView } from "@/lib/intent/buyers";
 import { DraftActions } from "@/components/intent/draft-actions";
+import { RedraftNotice } from "@/components/intent/redraft-notice";
 import { BriefChecks } from "@/components/intent/brief-checks";
 import { FeedbackButtons } from "@/components/intent/feedback-buttons";
 
@@ -33,6 +34,10 @@ export function NextActionPanel({ buyer }: { buyer: BuyerView }) {
       <p className="text-sm">{next.action}</p>
 
       <BriefChecks buyer={buyer} />
+
+      {buyer.draftOutdated && buyer.draft && (
+        <RedraftNotice accountId={buyer.id} draftId={buyer.draft.id} />
+      )}
 
       {buyer.draft?.status === "DRAFT" && !buyer.draft.insufficientEvidence && (
         <div className="rounded-xl border border-border/70 bg-muted/40 p-4">

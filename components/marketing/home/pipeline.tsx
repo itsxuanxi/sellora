@@ -1,5 +1,4 @@
 import { Section } from "@/components/marketing/section";
-import { IntentPreview } from "@/components/marketing/home/intent-preview";
 import { DRAFTS_PER_RUN } from "@/lib/intent/limits";
 
 /**
@@ -45,10 +44,6 @@ export function Pipeline() {
       <p className="mt-4 text-[13.5px] text-[var(--mkt-muted)]">
         Up to {DRAFTS_PER_RUN} new drafts per run. Choose &ldquo;Suggest only&rdquo; to turn automatic drafting off.
       </p>
-
-      <div className="mx-auto mt-14 max-w-3xl">
-        <IntentPreview />
-      </div>
     </Section>
   );
 }

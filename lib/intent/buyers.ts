@@ -20,7 +20,7 @@ import {
   type Indicator,
   type NextAction,
 } from "@/lib/intent/presentation";
-import { briefStage, checkBuyer, type BriefCheck, type BriefStage } from "@/lib/intent/brief";
+import { briefStage, checkBuyer, isDraftOutdated, type BriefCheck, type BriefStage } from "@/lib/intent/brief";
 
 /**
  * The one place a company becomes a "buyer" a person can read.
@@ -69,6 +69,8 @@ export interface BuyerView {
   next: NextAction;
   checks: BriefCheck[];
   stage: BriefStage;
+  /** A signal arrived after the waiting draft was written. */
+  draftOutdated: boolean;
   contacts: { id: string; name: string; position: string | null; email: string | null }[];
   draft: {
     id: string;
@@ -202,15 +204,16 @@ export async function getRankedBuyers(orgId: string): Promise<BuyerList> {
     });
     const judgment = currentJudgment(a.userFeedback[0]?.label);
     const checks = checkBuyer({ evidence, contact: next.contact, fit: fit.label, now });
+    const newestDetectedAt = a.buyingSignals.reduce<Date | null>(
+      (max, s) => (!max || s.detectedAt > max ? s.detectedAt : max),
+      null
+    );
     const stage = briefStage({
       band,
       judgment,
       checks,
       draft: draft ?? null,
-      newestDetectedAt: a.buyingSignals.reduce<Date | null>(
-        (max, s) => (!max || s.detectedAt > max ? s.detectedAt : max),
-        null
-      ),
+      newestDetectedAt,
     });
 
     return {
@@ -242,6 +245,7 @@ export async function getRankedBuyers(orgId: string): Promise<BuyerList> {
       next,
       checks,
       stage,
+      draftOutdated: isDraftOutdated(draft ?? null, newestDetectedAt),
       contacts,
       draft: draft
         ? {

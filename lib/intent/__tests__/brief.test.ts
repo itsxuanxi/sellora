@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { briefStage, checkBuyer } from "@/lib/intent/brief";
+import { briefStage, checkBuyer, isDraftOutdated } from "@/lib/intent/brief";
 import { localIntentBrief } from "@/lib/intent/ai";
 
 const NOW = new Date("2026-11-26T12:00:00Z");
@@ -96,4 +96,11 @@ test("the template draft never quotes browsing behaviour back at the buyer", () 
   assert.match(mixed.body, /Series A announced/);
   assert.doesNotMatch(mixed.body, /Pricing page|internal note/);
   assert.match(mixed.body, /^Hi Marcus,/);
+});
+
+test("a waiting draft is flagged only when evidence arrived after it", () => {
+  assert.ok(isDraftOutdated(draft("DRAFT", 5), ago(1)));
+  assert.ok(!isDraftOutdated(draft("DRAFT", 1), ago(5)));
+  assert.ok(!isDraftOutdated(draft("SENT", 5), ago(1)));
+  assert.ok(!isDraftOutdated(null, ago(1)));
 });

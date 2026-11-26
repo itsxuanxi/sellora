@@ -1,4 +1,5 @@
 import { Section } from "@/components/marketing/section";
+import { ReplayNote, WorkflowReplay } from "@/components/marketing/home/agent-views";
 import { groupedIntegrationClaims } from "@/lib/marketing/capabilities";
 
 /**
@@ -44,6 +45,15 @@ export function HowItWorks() {
       <h2 className="max-w-2xl text-balance text-3xl font-medium leading-[1.12] tracking-tight text-[var(--mkt-ink)] sm:text-4xl md:text-[2.7rem]">
         Spend your calls on the right people.
       </h2>
+
+      <p className="mt-4 max-w-xl text-[15.5px] leading-relaxed text-[var(--mkt-muted)]">
+        Nine steps, from your list to a draft that waits for you.
+      </p>
+
+      <div className="mt-10">
+        <WorkflowReplay />
+        <ReplayNote className="mt-3 max-w-3xl" />
+      </div>
 
       <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-[var(--mkt-line)] bg-[var(--mkt-line)] md:grid-cols-3">
         {QUESTIONS.map((q, i) => (

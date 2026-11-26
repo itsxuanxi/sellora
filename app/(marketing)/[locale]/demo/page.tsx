@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SandboxEntry } from "@/components/marketing/sandbox-entry";
+import { ProductReplay, ReplayNote } from "@/components/marketing/home/agent-views";
+
+// The sample replay prints dates, so the page is rebuilt daily to keep them current.
+export const revalidate = 86400;
 
 export const metadata: Metadata = {
   title: "Try the demo",
@@ -75,6 +79,14 @@ export default function DemoPage() {
           and is recorded, but nothing leaves the building — no email is sent
           and no CRM is written. It is deleted after seven days.
         </p>
+      </div>
+
+      <div className="mx-auto mt-16 max-w-3xl">
+        <h2 className="text-2xl font-medium tracking-tight">Watch it work before you start</h2>
+        <div className="mt-6">
+          <ProductReplay />
+        </div>
+        <ReplayNote className="mt-3" />
       </div>
 
       <ol className="mx-auto mt-20 grid max-w-5xl gap-px overflow-hidden rounded-2xl border border-border/70 bg-border/70 sm:grid-cols-2 lg:grid-cols-4">
