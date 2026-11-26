@@ -14,7 +14,7 @@ import {
   type Tick,
 } from "@/components/marketing/home/run-timeline";
 import { useReplay } from "@/components/marketing/home/use-replay";
-import { CountUp, Line, PlayButton, SampleBadge, StepMark } from "@/components/marketing/home/replay-parts";
+import { CountUp, Line, ReplayControls, SampleBadge, StepMark } from "@/components/marketing/home/replay-parts";
 
 /**
  * The three-stage product window: who to target, why now, what to do.
@@ -56,28 +56,27 @@ function BuyerHeader({ run }: { run: SampleRun }) {
 
 function Who({ run, ticks, at, animate }: { run: SampleRun; ticks: Tick[]; at: number; animate: boolean }) {
   const n = {
-    analyze: shown(ticks, at, "analyze"),
+    connect: shown(ticks, at, "connect"),
+    profiles: shown(ticks, at, "profiles"),
     detect: shown(ticks, at, "detect"),
-    readiness: shown(ticks, at, "readiness"),
     verify: shown(ticks, at, "verify"),
     score: shown(ticks, at, "score"),
     rank: shown(ticks, at, "rank"),
-    first: shown(ticks, at, "first"),
   };
   return (
     <div>
       <ol className="relative" style={{ height: run.companies.length * ROW }}>
         {run.companies.map((c, i) => {
-          const slot = n.rank ? c.rank : i;
-          const first = n.first > 0 && c.rank === 0;
+          const slot = n.rank > 0 ? c.rank : i;
+          const first = n.rank > 1 && c.rank === 0;
           // The row says the latest thing learned about this company.
           const note =
             n.verify > i
               ? `${c.facts} fact${c.facts === 1 ? "" : "s"} · ${c.estimates} estimate${c.estimates === 1 ? "" : "s"}`
-              : n.readiness > i
-                ? c.readiness.label
-                : n.detect > i
-                  ? `${c.signals} dated signal${c.signals === 1 ? "" : "s"} found`
+              : n.detect > i
+                ? `${c.signals} dated signal${c.signals === 1 ? "" : "s"} found`
+                : n.profiles > i
+                  ? c.readiness.label
                   : c.meta;
           return (
             <li
@@ -85,14 +84,14 @@ function Who({ run, ticks, at, animate }: { run: SampleRun; ticks: Tick[]; at: n
               className="absolute inset-x-0 top-0 transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
               style={{ height: ROW, transform: `translateY(${slot * ROW}px)` }}
             >
-              <Line on={n.analyze > i} className="h-full py-1">
+              <Line on={n.connect > i} className="h-full py-1">
                 <div
                   className={`flex h-full items-center gap-3 rounded-lg border px-3 transition-colors duration-500 ${
                     first ? "border-[var(--mkt-brand)] bg-[var(--mkt-brand-wash)]" : "border-transparent"
                   }`}
                 >
-                  <span className="w-4 shrink-0 text-xs tabular-nums text-[var(--mkt-muted)]">
-                    {n.rank ? c.rank + 1 : "·"}
+                  <span className="w-6 shrink-0 text-xs tabular-nums text-[var(--mkt-muted)]">
+                    {n.rank > 0 ? `#${c.rank + 1}` : "·"}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[13.5px] font-medium text-[var(--mkt-ink)]">{c.name}</p>
@@ -142,13 +141,19 @@ function Why({ run, ticks, at }: { run: SampleRun; ticks: Tick[]; at: number }) 
                 </span>
               </div>
               <p className="mt-0.5 text-[12px] leading-snug text-[var(--mkt-muted)]">
-                {e.detail} Signal confidence: {e.confidence}.
+                {e.detail} Source: {e.source}. Signal confidence: {e.confidence}.
               </p>
             </Line>
           </li>
         ))}
       </ul>
-      <Line on={n > top.evidence.length} className="mt-3 rounded-xl border border-dashed border-[var(--mkt-muted)]/50 p-3">
+      <Line on={n > top.evidence.length} className="mt-3">
+        <p className="text-[13px] leading-snug text-[var(--mkt-ink)]">
+          <span className="font-medium">Why now: </span>
+          {top.whyNow}
+        </p>
+      </Line>
+      <Line on={n > top.evidence.length + 1} className="mt-3 rounded-xl border border-dashed border-[var(--mkt-muted)]/50 p-3">
         <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--mkt-muted)]">
           Selryn&rsquo;s assessment · an estimate, not a fact
         </p>
@@ -168,7 +173,7 @@ function Why({ run, ticks, at }: { run: SampleRun; ticks: Tick[]; at: number }) 
 }
 
 function What({ run, ticks, at }: { run: SampleRun; ticks: Tick[]; at: number }) {
-  const n = shown(ticks, at, "outreach");
+  const n = shown(ticks, at, "recommend");
   const { top } = run;
   return (
     <div>
@@ -188,18 +193,24 @@ function What({ run, ticks, at }: { run: SampleRun; ticks: Tick[]; at: number })
       <Line on={n > 2} className="mt-3">
         <p className="text-[13px] leading-snug text-[var(--mkt-ink)]">{top.action}</p>
       </Line>
+      <Line on={n > 3} className="mt-2">
+        <p className="text-[12px] leading-snug text-[var(--mkt-muted)]">
+          <span className="font-medium text-[var(--mkt-ink)]">Reasoning: </span>
+          {top.angle}
+        </p>
+      </Line>
       <div className="mt-3 rounded-xl bg-[var(--mkt-surface-2)] p-3.5">
-        <Line on={n > 3}>
-          <p className="text-[10.5px] text-[var(--mkt-muted)]">Suggested opening · template draft</p>
+        <Line on={n > 4}>
+          <p className="text-[10.5px] text-[var(--mkt-muted)]">Personalized opening · template draft</p>
           <p className="mt-0.5 text-[13px] font-medium text-[var(--mkt-ink)]">{top.subject}</p>
         </Line>
         {top.draftLines.map((l, i) => (
-          <Line key={`${i}-${l}`} on={n > 4 + i} className="mt-1.5">
+          <Line key={`${i}-${l}`} on={n > 5 + i} className="mt-1.5">
             <p className="text-[12.5px] leading-snug text-[var(--mkt-ink)]">{l}</p>
           </Line>
         ))}
       </div>
-      <Line on={n > 4 + top.draftLines.length} className="mt-3 flex flex-wrap items-center justify-between gap-2">
+      <Line on={n > 5 + top.draftLines.length} className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <span className="rounded-full bg-[var(--mkt-brand)] px-3 py-1 text-[12px] font-medium text-white">
           Waiting for your approval
         </span>
@@ -209,59 +220,81 @@ function What({ run, ticks, at }: { run: SampleRun; ticks: Tick[]; at: number })
   );
 }
 
-export function AgentStage({ run }: { run: SampleRun }) {
-  const ticks = useMemo(() => buildTicks(lineCounts(run)), [run]);
+/**
+ * The product window. With `only`, it plays one stage on its own, which is how
+ * the Product page shows each capability.
+ */
+export function AgentStage({ run, only }: { run: SampleRun; only?: StageId }) {
+  const ticks = useMemo(() => {
+    const all = buildTicks(lineCounts(run));
+    return only ? all.filter((t) => STEPS[t.step].stage === only) : all;
+  }, [run, only]);
   const { ref, at, playing, canPlay, toggle, seek } = useReplay<HTMLElement>(ticks);
   const step = ticks[at].step;
   const stage = STEPS[step].stage;
   const finished = at === ticks.length - 1;
+  const stages = only ? STAGES.filter((s) => s.id === only) : STAGES;
 
   // Picking a stage replays it; with motion reduced it is shown complete.
   const pick = (id: StageId) => seek(canPlay ? stageStart(ticks, id) : stageEnd(ticks, id), true);
 
-  const panels: Record<StageId, React.ReactNode> = {
-    who: <Who run={run} ticks={ticks} at={at} animate={playing} />,
-    why: <Why run={run} ticks={ticks} at={at} />,
-    what: <What run={run} ticks={ticks} at={at} />,
-  };
+  const panel = (id: StageId) =>
+    id === "who" ? (
+      <Who run={run} ticks={ticks} at={at} animate={playing} />
+    ) : id === "why" ? (
+      <Why run={run} ticks={ticks} at={at} />
+    ) : (
+      <What run={run} ticks={ticks} at={at} />
+    );
 
   return (
     <figure ref={ref} className="min-w-0 text-left">
-      <div role="tablist" aria-label="What Selryn works out" className="grid grid-cols-3 gap-2">
-        {STAGES.map((s) => {
-          const on = s.id === stage;
-          return (
-            <button
-              key={s.id}
-              type="button"
-              role="tab"
-              aria-selected={on}
-              onClick={() => pick(s.id)}
-              className={`rounded-xl border px-3 py-2.5 text-left font-mono text-[10px] uppercase tracking-[0.12em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mkt-brand)] sm:text-[11.5px] ${
-                on
-                  ? "border-[var(--mkt-brand)] bg-[var(--mkt-surface)] text-[var(--mkt-brand-deep)]"
-                  : "border-[var(--mkt-line)] bg-[var(--mkt-surface-2)]/60 text-[var(--mkt-muted)] hover:border-[var(--mkt-muted)]/40"
-              }`}
-            >
-              {s.label}
-            </button>
-          );
-        })}
-      </div>
+      {!only && (
+        <div role="tablist" aria-label="What Selryn works out" className="mb-3 grid grid-cols-3 gap-2">
+          {STAGES.map((s) => {
+            const on = s.id === stage;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => pick(s.id)}
+                className={`rounded-xl border px-3 py-2.5 text-left font-mono text-[10px] uppercase tracking-[0.12em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mkt-brand)] sm:text-[11.5px] ${
+                  on
+                    ? "border-[var(--mkt-brand)] bg-[var(--mkt-surface)] text-[var(--mkt-brand-deep)]"
+                    : "border-[var(--mkt-line)] bg-[var(--mkt-surface-2)]/60 text-[var(--mkt-muted)] hover:border-[var(--mkt-muted)]/40"
+                }`}
+              >
+                {s.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
-      <div className="mt-3 overflow-hidden rounded-2xl border border-[var(--mkt-line)] bg-[var(--mkt-surface)] shadow-[var(--mkt-shadow-panel)]">
+      <div className="overflow-hidden rounded-2xl border border-[var(--mkt-line)] bg-[var(--mkt-surface)] shadow-[var(--mkt-shadow-panel)]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--mkt-line)] bg-[var(--mkt-surface-2)] px-4 py-2">
           <SampleBadge />
-          {canPlay && <PlayButton playing={playing} onClick={toggle} />}
+          {canPlay && (
+            <ReplayControls playing={playing} onToggle={toggle} onReplay={() => seek(0, true)} />
+          )}
         </div>
         <div className="flex items-center gap-2.5 border-b border-[var(--mkt-line)] px-4 py-3">
           <StepMark state={finished ? "done" : "running"} />
           <p className="min-w-0 flex-1 text-[13px] font-medium text-[var(--mkt-ink)]">
-            {finished ? "Prepared. Waiting for you" : STEPS[step].label}
+            {finished
+              ? only && only !== "what"
+                ? "Ready"
+                : "Prepared. Waiting for you"
+              : STEPS[step].label}
           </p>
-          <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--mkt-muted)]">
-            {step + 1}/{STEPS.length}
-          </span>
+          {/* A single capability is a slice of the workflow, so no step count. */}
+          {!only && (
+            <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--mkt-muted)]">
+              {step + 1}/{STEPS.length}
+            </span>
+          )}
         </div>
         <div className="h-[2px] bg-[var(--mkt-line)]" aria-hidden>
           <div
@@ -269,19 +302,19 @@ export function AgentStage({ run }: { run: SampleRun }) {
             style={{ transform: `scaleX(${at / (ticks.length - 1)})` }}
           />
         </div>
-        {/* All three share one cell, so the window is as tall as the tallest
-            stage and the page never moves while it plays. */}
+        {/* Stages share one cell, so the window is as tall as the tallest and
+            the page never moves while it plays. */}
         <div className="grid p-4 sm:p-5">
-          {STAGES.map((s) => (
+          {stages.map((s) => (
             <div
               key={s.id}
-              role="tabpanel"
+              role={only ? undefined : "tabpanel"}
               aria-label={s.label}
               className={`col-start-1 row-start-1 min-w-0 transition-[opacity,visibility] duration-500 motion-reduce:transition-none ${
                 s.id === stage ? "visible opacity-100" : "invisible opacity-0"
               }`}
             >
-              {panels[s.id]}
+              {panel(s.id)}
             </div>
           ))}
         </div>

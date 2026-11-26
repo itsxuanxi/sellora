@@ -1,10 +1,15 @@
 import { sampleRun } from "@/components/marketing/home/agent-run";
 import { AgentStage } from "@/components/marketing/home/agent-stage";
+import type { StageId } from "@/components/marketing/home/run-timeline";
 import { AgentLog } from "@/components/marketing/home/agent-log";
 
 /** Server wrappers: the run is computed here, the browser only plays it. */
 export function ProductReplay() {
   return <AgentStage run={sampleRun()} />;
+}
+
+export function CapabilityReplay({ stage }: { stage: StageId }) {
+  return <AgentStage run={sampleRun()} only={stage} />;
 }
 
 export function WorkflowReplay() {

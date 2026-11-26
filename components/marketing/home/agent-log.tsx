@@ -10,31 +10,30 @@ import {
   type StepId,
 } from "@/components/marketing/home/run-timeline";
 import { useReplay } from "@/components/marketing/home/use-replay";
-import { Line, PlayButton, SampleBadge, StepMark } from "@/components/marketing/home/replay-parts";
+import { Line, ReplayControls, SampleBadge, StepMark } from "@/components/marketing/home/replay-parts";
 
 /** What each step produced, in a sentence, from the run itself. */
 export function stepResults(run: SampleRun): Record<StepId, string> {
   const { totals, top, companies } = run;
   const ranked = [...companies].sort((a, b) => a.rank - b.rank);
   return {
-    analyze: `${totals.companies} sample companies read.`,
+    connect: `${totals.companies} sample companies loaded. In your workspace this starts from your signal import.`,
+    profiles: `${totals.companies} profiles read. Purchase-readiness evidence for ${totals.withReadiness}; the rest say there is none.`,
     detect: `${totals.signals} dated signals found.`,
-    readiness: `Readiness evidence for ${totals.withReadiness} of ${totals.companies}. The rest are marked as having none.`,
     verify: `${totals.facts} facts and ${totals.estimates} estimates, kept apart.`,
-    score: `Scores from ${ranked[ranked.length - 1].score} to ${ranked[0].score}, each built from its signals.`,
-    rank: ranked.slice(0, 3).map((c, i) => `${i + 1}. ${c.name}`).join("  "),
-    first: `${top.name}: ${top.contact}.`,
-    why: top.evidence.map((e) => `${e.label}, ${e.when}`).join(" · "),
-    outreach: `“${top.subject}” is drafted and waiting for approval.`,
+    score: `Scores from ${ranked[ranked.length - 1].score} to ${ranked[0].score}, each with a confidence level.`,
+    rank: ranked.slice(0, 3).map((c, i) => `#${i + 1} ${c.name}`).join("  "),
+    why: `${top.name}: ${top.evidence.map((e) => `${e.label}, ${e.when}`).join(" · ")}`,
+    recommend: `${top.contact}. “${top.subject}” is drafted and waiting for approval.`,
   };
 }
 
-/** The nine steps, running top to bottom, each leaving its result behind. */
+/** The eight steps, running top to bottom, each leaving its result behind. */
 export function AgentLog({ run }: { run: SampleRun }) {
   const ticks = useMemo(() => buildTicks(lineCounts(run)), [run]);
   const counts = useMemo(() => lineCounts(run), [run]);
   const results = useMemo(() => stepResults(run), [run]);
-  const { ref, at, playing, canPlay, toggle } = useReplay<HTMLElement>(ticks);
+  const { ref, at, playing, canPlay, toggle, seek } = useReplay<HTMLElement>(ticks);
   const current = ticks[at].step;
   const finished = at === ticks.length - 1;
 
@@ -42,7 +41,9 @@ export function AgentLog({ run }: { run: SampleRun }) {
     <figure ref={ref} className="overflow-hidden rounded-2xl border border-[var(--mkt-line)] bg-[var(--mkt-surface)] text-left">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--mkt-line)] bg-[var(--mkt-surface-2)] px-4 py-2 sm:px-6">
         <SampleBadge />
-        {canPlay && <PlayButton playing={playing} onClick={toggle} />}
+        {canPlay && (
+          <ReplayControls playing={playing} onToggle={toggle} onReplay={() => seek(0, true)} />
+        )}
       </div>
       <ol className="divide-y divide-[var(--mkt-line)]">
         {STEPS.map((s, i) => {

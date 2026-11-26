@@ -206,10 +206,20 @@ export default async function SettingsPage({
  *
  * None of them is part of the daily loop, and a rail entry is a claim that
  * something is. They are configuration and reference, so they live in
- * Settings — still one click away, no longer competing with Buyer Intent.
+ * Settings — still one click away, not competing with the dashboard.
  */
 function WorkspaceTools() {
   const tools = [
+    {
+      href: "/discovery",
+      title: "Add buyers and signals",
+      body: "Import a signal list and check which companies fit your ideal customer.",
+    },
+    {
+      href: "/integrations",
+      title: "Integrations",
+      body: "Where Selryn's data comes from, and what each connection needs.",
+    },
     {
       href: "/today",
       title: "Deal follow-ups",

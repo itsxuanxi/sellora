@@ -7,6 +7,8 @@ import {
   TRUST_POINTS,
 } from "@/components/marketing/home/demo-data";
 import { rankedSampleBuyers, sampleRun } from "@/components/marketing/home/agent-run";
+import { CAPABILITIES } from "@/components/marketing/home/capabilities-data";
+import { overviewSteps } from "@/lib/intent/overview";
 import { STAGES, STEPS, buildTicks, lineCounts, shown, stageEnd } from "@/components/marketing/home/run-timeline";
 import { classifyEvidence } from "@/lib/intent/presentation";
 
@@ -86,7 +88,7 @@ const read = (f: string) => readFileSync(path.join(HOME, f), "utf8");
 
 test("the hero's product window says it is sample data, inside the window", () => {
   assert.match(read("replay-parts.tsx"), /Sample data · simulated replay/);
-  for (const view of ["agent-stage.tsx", "agent-log.tsx"]) assert.match(read(view), /<SampleBadge \/>/);
+  for (const view of ["agent-stage.tsx", "agent-log.tsx"] as const) assert.match(read(view), /<SampleBadge \/>/);
 });
 
 test("the preview is ranked by the real engine, highest score first", () => {
@@ -120,8 +122,10 @@ test("homepage copy never presents a score as a purchase probability", () => {
     "agent-log.tsx",
     "agent-views.tsx",
     "run-timeline.ts",
-    "pipeline.tsx",
-    "intent-sections.tsx",
+    "home-paths.tsx",
+    "capabilities.tsx",
+    "capabilities-data.ts",
+    "how-it-works.tsx",
     "pricing.tsx",
   ]
     .map(read)
@@ -148,18 +152,30 @@ test("homepage copy never presents a score as a purchase probability", () => {
   }
 });
 
-test("the homepage is positioned on sales prioritization, not on the product it replaced", () => {
-  const copy = ["hero.tsx", "intent-sections.tsx", "pricing.tsx"].map(read).join(" ").toLowerCase();
-  assert.match(copy, /know who to contact first/);
-  assert.match(copy, /why now/);
-  assert.match(copy, /what to say first/);
-  for (const dropped of ["proposals that went quiet", "small b2b agencies", "went quiet"]) {
-    assert.ok(!copy.includes(dropped), `homepage still says "${dropped}"`);
+test("every public page carries the same positioning", () => {
+  const hero = read("hero.tsx").replace(/\s+/g, " ");
+  assert.match(hero, /Know exactly who to contact first\./);
+  assert.match(hero, /Identify high-intent buyers, understand why they matter now, and know what to do next\./);
+  assert.match(hero, /Who to contact\. Why now\. What to do next\./);
+  const copy = ["hero.tsx", "home-paths.tsx", "capabilities.tsx", "how-it-works.tsx"].map(read).join(" ").toLowerCase();
+  for (const dropped of ["what to say first", "proposals that went quiet", "went quiet"]) {
+    assert.ok(!copy.includes(dropped), `the site still says "${dropped}"`);
   }
 });
 
+test("the product page covers three capabilities, one per stage", () => {
+  assert.deepEqual(
+    CAPABILITIES.map((c) => [c.name, c.stage]),
+    [
+      ["AI Buyer Prioritization", "who"],
+      ["Buyer Intent Intelligence", "why"],
+      ["AI Sales Recommendations", "what"],
+    ]
+  );
+});
+
 test("nothing on the homepage claims the product sends on its own", () => {
-  const copy = ["hero.tsx", "agent-stage.tsx", "agent-log.tsx", "agent-views.tsx", "pipeline.tsx", "intent-sections.tsx"].map(read).join(" ").toLowerCase();
+  const copy = ["hero.tsx", "agent-stage.tsx", "agent-log.tsx", "agent-views.tsx", "home-paths.tsx", "capabilities.tsx", "how-it-works.tsx"].map(read).join(" ").toLowerCase();
   for (const banned of ["auto-send", "autopilot", "sends for you", "automatically send"]) {
     assert.ok(!copy.includes(banned), `homepage says "${banned}"`);
   }
@@ -167,13 +183,26 @@ test("nothing on the homepage claims the product sends on its own", () => {
 
 // ── The replay ────────────────────────────────────────────────────────────
 
-test("the replay runs the nine workflow steps in order, across the three stages", () => {
+test("the replay runs the eight workflow steps in order, across the three stages", () => {
   assert.deepEqual(
-    STEPS.map((s) => s.label.split(" ")[0]),
-    ["Analyzing", "Detecting", "Evaluating", "Verifying", "Calculating", "Ranking", "Identifying", "Explaining", "Generating"]
+    STEPS.map((s) => s.label),
+    [
+      "Connecting prospect data...",
+      "Analyzing buyer profiles...",
+      "Detecting buyer intent signals...",
+      "Verifying supporting evidence...",
+      "Calculating intent and confidence scores...",
+      "Ranking high-priority buyers...",
+      "Explaining why now...",
+      "Generating personalized recommendations...",
+    ]
   );
   const order = STEPS.map((s) => STAGES.findIndex((x) => x.id === s.stage));
   assert.deepEqual(order, [...order].sort((a, b) => a - b), "stages are not contiguous");
+});
+
+test("the workspace replay names the same eight steps as the public one", () => {
+  assert.deepEqual(overviewSteps([]).map((s) => s.label), STEPS.map((s) => s.label));
 });
 
 test("results appear one line at a time, and the last tick shows them all", () => {

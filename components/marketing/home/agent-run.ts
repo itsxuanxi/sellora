@@ -62,6 +62,7 @@ function analyse(b: (typeof SAMPLE_BUYERS)[number], now: Date) {
       occurredAt: s.occurredAt,
       confidence: s.confidence,
       basis: cls.basis,
+      url: s.url,
     };
   });
   return {
@@ -74,6 +75,12 @@ function analyse(b: (typeof SAMPLE_BUYERS)[number], now: Date) {
     band: intentBand(result.score),
     components: result.components,
   };
+}
+
+function strongestReason(a: ReturnType<typeof analyse>): string {
+  const line = [...a.components].sort((x, y) => y.points - x.points)[0];
+  const e = a.evidence.find((x) => x.title === line?.signalId);
+  return e ? `${e.label}, ${e.when} — ${e.detail}` : "";
 }
 
 /** The sample companies, highest score first. */
@@ -144,7 +151,9 @@ export function sampleRun(now: Date = new Date()) {
       score: top.score,
       band: BAND_LABEL[top.band],
       confidence: top.confidence,
-      evidence: top.evidence.slice(0, 3).map(({ label, title, detail, when, date, confidence, basis }) => ({
+      evidence: top.evidence.slice(0, 3).map(({ label, title, detail, when, date, confidence, basis, url }) => ({
+        // A sample row has no outside source, and says so.
+        source: url ? `Sample link ${new URL(url).host}` : "Sample record",
         label,
         title,
         detail,
@@ -160,6 +169,9 @@ export function sampleRun(now: Date = new Date()) {
       timing: next.timing.label,
       timingDetail: next.timing.detail,
       action: next.action,
+      angle: draft.recommendedAngle,
+      // Worded as the app words it: the evidence behind the biggest score line.
+      whyNow: strongestReason(top),
       subject: draft.subject,
       draftLines: draft.body.split("\n").filter((l) => l.trim()),
     },

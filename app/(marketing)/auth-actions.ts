@@ -290,7 +290,7 @@ export async function signInToDemo(
     // outside this try or a successful entry would be reported as a failure.
     return actionError(err, "Could not open the sandbox workspace.");
   }
-  redirect(opts.guided ? "/dashboard?tour=start" : "/dashboard");
+  redirect(opts.guided ? "/dashboard/buyers?tour=start" : "/dashboard");
 }
 
 export async function signOut(): Promise<void> {

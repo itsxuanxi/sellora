@@ -50,6 +50,8 @@ export interface BuyerEvidence {
 
 export interface BuyerView {
   id: string;
+  /** Position in the whole ranked list, from 1. */
+  rank: number;
   name: string;
   domain: string | null;
   industry: string | null;
@@ -218,6 +220,7 @@ export async function getRankedBuyers(orgId: string): Promise<BuyerList> {
 
     return {
       id: a.id,
+      rank: 0,
       name: a.name,
       domain: a.domain,
       industry: a.industry,
@@ -264,6 +267,7 @@ export async function getRankedBuyers(orgId: string): Promise<BuyerList> {
   });
 
   buyers.sort(compareBuyers);
+  buyers.forEach((b, i) => (b.rank = i + 1));
   const icpConfigured =
     criteria.industries.length +
       criteria.regions.length +

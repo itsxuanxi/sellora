@@ -103,6 +103,9 @@ const intlMiddleware = createIntlMiddleware(routing);
  */
 const isMarketingRoute = createRouteMatcher([
   "/",
+  "/product",
+  "/how-it-works",
+  "/pricing",
   "/demo(.*)",
   "/request-demo(.*)",
   "/sign-in(.*)",

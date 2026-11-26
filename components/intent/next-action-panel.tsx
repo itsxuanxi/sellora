@@ -41,9 +41,9 @@ export function NextActionPanel({ buyer }: { buyer: BuyerView }) {
 
       {buyer.draft?.status === "DRAFT" && !buyer.draft.insufficientEvidence && (
         <div className="rounded-xl border border-border/70 bg-muted/40 p-4">
-          <p className="text-xs text-muted-foreground">Prepared draft</p>
+          <p className="text-xs text-muted-foreground">Personalized opening message · prepared draft</p>
           <p className="mt-1 text-sm font-medium">{buyer.draft.subject}</p>
-          <p className="mt-2 line-clamp-4 whitespace-pre-line text-sm text-muted-foreground">
+          <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">
             {buyer.draft.body}
           </p>
         </div>

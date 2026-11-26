@@ -195,7 +195,7 @@ export default async function DiscoveryPage() {
                     <td className="px-4 py-3 text-right">
                       {a.buyingIntentScore !== null ? (
                         <Link
-                          href={`/dashboard?buyer=${a.id}#profile`}
+                          href={`/dashboard/buyers?buyer=${a.id}#profile`}
                           className="font-medium tabular-nums underline-offset-2 hover:underline"
                         >
                           {a.buyingIntentScore}

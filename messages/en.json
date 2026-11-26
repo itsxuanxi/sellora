@@ -2,10 +2,10 @@
   "nav": {
     "home": "Selryn home",
     "product": "Product",
-    "howItWorks": "How it works",
+    "howItWorks": "How It Works",
     "pricing": "Pricing",
-    "bookDemo": "Book a demo",
-    "tryDemo": "View demo",
+    "bookDemo": "Book a Demo",
+    "tryDemo": "View Demo",
     "signIn": "Sign in",
     "dashboard": "Dashboard",
     "startFree": "Start free",
@@ -22,6 +22,7 @@
     "privacy": "Privacy",
     "terms": "Terms",
     "contact": "Contact",
-    "rights": "© {year} Selryn"
+    "rights": "© {year} Selryn",
+    "howItWorks": "How It Works"
   }
 }

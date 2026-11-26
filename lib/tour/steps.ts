@@ -6,7 +6,7 @@
  * a real control by its `data-tour` attribute; the components carry the
  * attribute and know nothing else about the tour.
  *
- * Every step stays on /dashboard: choosing a buyer changes `?buyer=`, not the
+ * Every step stays on /dashboard/buyers: choosing a buyer changes `?buyer=`, not the
  * route, so the whole story is one screen the visitor can look at as a whole.
  *
  * The copy deliberately does not quote scores or percentages. Those are
@@ -45,7 +45,7 @@ export interface TourStep {
 export const TOUR_STEPS: TourStep[] = [
   {
     id: "find",
-    route: "/dashboard",
+    route: "/dashboard/buyers",
     target: TOUR_CARD_ANCHOR,
     phase: "Discover",
     title: "Companies, ranked by evidence",
@@ -56,7 +56,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: "evidence",
-    route: "/dashboard",
+    route: "/dashboard/buyers",
     target: "signal-timeline",
     phase: "Prioritise",
     title: "Read the proof first",
@@ -67,7 +67,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: "score",
-    route: "/dashboard",
+    route: "/dashboard/buyers",
     target: "score-summary",
     phase: "Prioritise",
     title: "A score you can take apart",
@@ -78,7 +78,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: "next",
-    route: "/dashboard",
+    route: "/dashboard/buyers",
     target: "next-action",
     phase: "Prioritise",
     title: "Who, why, and when",
@@ -89,7 +89,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: "draft",
-    route: "/dashboard",
+    route: "/dashboard/buyers",
     target: "prepared-draft",
     phase: "Act",
     title: "The draft is already written",
@@ -100,7 +100,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: "approve",
-    route: "/dashboard",
+    route: "/dashboard/buyers",
     target: "approve-send",
     phase: "Act",
     title: "Review, edit, then approve",
@@ -111,7 +111,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: "learn",
-    route: "/dashboard",
+    route: "/dashboard/buyers",
     target: "action-console",
     phase: "Learn",
     title: "Tell Selryn what happened",

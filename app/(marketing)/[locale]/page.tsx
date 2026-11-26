@@ -1,22 +1,14 @@
 import { Hero } from "@/components/marketing/home/hero";
-import { Pipeline } from "@/components/marketing/home/pipeline";
-import { HowItWorks } from "@/components/marketing/home/intent-sections";
-import { Pricing } from "@/components/marketing/home/pricing";
+import { HomePaths } from "@/components/marketing/home/home-paths";
+import { LegacyAnchors } from "@/components/marketing/home/legacy-anchors";
 import { getAuthState } from "@/lib/auth";
 
 // The sample replay prints dates, so the page is rebuilt daily to keep them current.
 export const revalidate = 86400;
 
 /**
- * The Selryn home page.
- *
- *   1. Hero          → what it is: who, why now, what to do, replayed
- *   2. Pipeline      → what runs on its own and where it stops
- *   3. How it works  → the nine steps, three questions, rules and connections
- *   4. Pricing       → what it costs, and how to start
- *
- * Every product surface on this page is rendered from the sample dataset by
- * the same scoring engine the app uses, and labelled as sample data.
+ * The Selryn home page: the claim, the automatic demonstration of it, and
+ * three ways to go further. Everything else has its own page.
  */
 export default async function HomePage() {
   const { signedIn } = await getAuthState();
@@ -25,10 +17,9 @@ export default async function HomePage() {
 
   return (
     <>
+      <LegacyAnchors />
       <Hero startHref={startHref} />
-      <Pipeline />
-      <HowItWorks />
-      <Pricing startHref={startHref} />
+      <HomePaths />
     </>
   );
 }

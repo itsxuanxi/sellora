@@ -17,7 +17,7 @@ export function Hero({ startHref }: { startHref: string }) {
   return (
     <section
       id="product"
-      className="relative isolate overflow-hidden border-b border-[var(--mkt-line)] pb-20 pt-28 md:pb-24 md:pt-32 lg:flex lg:min-h-[calc(100svh-6.5rem)] lg:items-center lg:pb-16 lg:pt-36"
+      className="relative isolate overflow-hidden pb-20 pt-28 md:pb-24 md:pt-32 lg:flex lg:min-h-[calc(100svh-6.5rem)] lg:items-center lg:pb-16 lg:pt-36"
     >
       <div
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[620px] bg-[radial-gradient(ellipse_60%_100%_at_78%_0%,rgba(103,87,229,0.07),transparent_70%)]"
@@ -27,22 +27,20 @@ export function Hero({ startHref }: { startHref: string }) {
       <div className="relative mx-auto grid w-full max-w-[1320px] items-center gap-14 px-5 md:px-8 lg:mx-0 lg:max-w-none lg:grid-cols-[minmax(0,44fr)_minmax(0,56fr)] lg:gap-14 lg:pl-[max(2rem,calc((100vw-1320px)/2))] lg:pr-[max(2rem,calc((100vw-1320px)/2))] xl:gap-16">
         <div className="min-w-0 max-w-[540px]">
           <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-[var(--mkt-brand-deep)]">
-            AI sales prioritization · for agencies and consultancies
+            AI sales prioritization · for small B2B agencies and consultancies
           </p>
 
           <h1 className="mt-4 text-balance text-[2.6rem] font-medium leading-[1.03] tracking-[-0.03em] text-[var(--mkt-ink)] sm:text-[3.4rem] lg:text-[3.7rem] xl:text-[4.1rem]">
-            Know who to contact first.
+            Know exactly who to contact first.
           </h1>
 
           <p className="mt-7 max-w-[30rem] text-pretty text-[17px] leading-[1.6] text-[var(--mkt-muted)]">
-            For founders and small teams who sell proposals. Selryn ranks the
-            clients and prospects you already have, shows the dated, sourced
-            reason each one is worth your time now, and has a draft waiting
-            before you open it. You make every final call.
+            Identify high-intent buyers, understand why they matter now, and
+            know what to do next.
           </p>
 
           <p className="mt-4 text-[15px] font-medium text-[var(--mkt-ink)]">
-            Who to contact. Why now. What to say first.
+            Who to contact. Why now. What to do next.
           </p>
 
           <div className="mt-9 flex flex-wrap items-center gap-3">
@@ -55,6 +53,7 @@ export function Hero({ startHref }: { startHref: string }) {
             </Link>
             <Link
               href="/demo"
+              prefetch={false}
               className="inline-flex h-[52px] items-center rounded-full border border-[var(--mkt-line)] bg-[var(--mkt-surface)] px-7 text-[15px] font-medium text-[var(--mkt-ink)] transition-colors hover:border-[var(--mkt-brand)] hover:text-[var(--mkt-brand-deep)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mkt-brand)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mkt-page)] active:bg-[var(--mkt-surface-2)]"
             >
               View Demo

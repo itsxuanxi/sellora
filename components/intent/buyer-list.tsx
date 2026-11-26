@@ -16,7 +16,7 @@ export function BuyerList({
 }) {
   return (
     <ol className="divide-y divide-border/70 overflow-hidden rounded-2xl border border-border/70 bg-card" aria-label="Buyers ranked by intent">
-      {buyers.map((b, i) => {
+      {buyers.map((b) => {
         const top = b.evidence[0];
         const selected = b.id === selectedId;
         return (
@@ -34,7 +34,7 @@ export function BuyerList({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="w-5 shrink-0 text-xs tabular-nums text-muted-foreground">{i + 1}</span>
+                    <span className="w-5 shrink-0 text-xs tabular-nums text-muted-foreground">{b.rank}</span>
                     <span className="truncate font-medium">{b.name}</span>
                   </div>
                   <div className="ml-7 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">

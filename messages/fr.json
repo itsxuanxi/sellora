@@ -5,7 +5,7 @@
     "howItWorks": "Comment ça marche",
     "pricing": "Tarifs",
     "bookDemo": "Réserver une démo",
-    "tryDemo": "Essayer la démo",
+    "tryDemo": "Voir la démo",
     "signIn": "Se connecter",
     "dashboard": "Tableau de bord",
     "startFree": "Commencer gratuitement",
@@ -15,13 +15,14 @@
   "footer": {
     "navLabel": "Pied de page",
     "product": "Produit",
-    "tryDemo": "Essayer la démo",
+    "tryDemo": "Voir la démo",
     "bookDemo": "Réserver une démo",
     "pricing": "Tarifs",
     "security": "Sécurité",
     "privacy": "Confidentialité",
     "terms": "Conditions",
     "contact": "Contact",
-    "rights": "© {year} Selryn"
+    "rights": "© {year} Selryn",
+    "howItWorks": "Comment ça marche"
   }
 }

@@ -1,7 +1,7 @@
 import type { SampleRun } from "@/components/marketing/home/agent-run";
 
 /**
- * The replay's script: nine workflow steps, each revealing its results one
+ * The replay's script: eight workflow steps, each revealing its results one
  * line at a time. Pure, so the order and pacing can be tested without a
  * browser.
  *
@@ -18,43 +18,41 @@ export const STAGES: { id: StageId; label: string }[] = [
 ];
 
 export type StepId =
-  | "analyze"
+  | "connect"
+  | "profiles"
   | "detect"
-  | "readiness"
   | "verify"
   | "score"
   | "rank"
-  | "first"
   | "why"
-  | "outreach";
+  | "recommend";
 
 export const STEPS: { id: StepId; label: string; stage: StageId }[] = [
-  { id: "analyze", label: "Analyzing existing prospects and clients...", stage: "who" },
+  { id: "connect", label: "Connecting prospect data...", stage: "who" },
+  { id: "profiles", label: "Analyzing buyer profiles...", stage: "who" },
   { id: "detect", label: "Detecting buyer intent signals...", stage: "who" },
-  { id: "readiness", label: "Evaluating purchase readiness...", stage: "who" },
-  { id: "verify", label: "Verifying available evidence...", stage: "who" },
-  { id: "score", label: "Calculating buyer intent scores...", stage: "who" },
-  { id: "rank", label: "Ranking high-priority prospects...", stage: "who" },
-  { id: "first", label: "Identifying who to contact first...", stage: "who" },
-  { id: "why", label: "Explaining why now is the right time...", stage: "why" },
-  { id: "outreach", label: "Generating personalized outreach suggestions...", stage: "what" },
+  { id: "verify", label: "Verifying supporting evidence...", stage: "who" },
+  { id: "score", label: "Calculating intent and confidence scores...", stage: "who" },
+  { id: "rank", label: "Ranking high-priority buyers...", stage: "who" },
+  { id: "why", label: "Explaining why now...", stage: "why" },
+  { id: "recommend", label: "Generating personalized recommendations...", stage: "what" },
 ];
 
 /** How many result lines each step reveals. */
 export function lineCounts(run: SampleRun): Record<StepId, number> {
   const rows = run.companies.length;
   return {
-    analyze: rows,
+    connect: rows,
+    profiles: rows,
     detect: rows,
-    readiness: rows,
     verify: rows,
     score: rows,
-    rank: 1,
-    first: 1,
-    // One per piece of evidence, then the estimate drawn from it.
-    why: run.top.evidence.length + 1,
-    // Contact, timing, action, subject, each draft line, then approval.
-    outreach: 4 + run.top.draftLines.length + 1,
+    // The list reorders, then the buyer to contact first is picked out.
+    rank: 2,
+    // One per piece of evidence, the reason in a sentence, then the estimate.
+    why: run.top.evidence.length + 2,
+    // Contact, timing, action, reasoning, subject, each line, then approval.
+    recommend: 5 + run.top.draftLines.length + 1,
   };
 }
 

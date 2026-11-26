@@ -139,6 +139,9 @@ async function loadSession(): Promise<SessionContext | null> {
   return provisionWorkspace(userId, email, name, { imageUrl: clerkUser?.imageUrl });
 }
 
+/** The signed-in user, or null — for pages that must not redirect. */
+export const getSessionUser = cache(async (): Promise<SessionContext | null> => loadSession());
+
 /** For UI that only needs to know whether someone is signed in (e.g. navbar). */
 export async function getAuthState(): Promise<{ signedIn: boolean }> {
   try {

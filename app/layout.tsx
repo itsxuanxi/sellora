@@ -26,15 +26,15 @@ const brandNarrow = Archivo_Narrow({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
   title: {
-    default: "Selryn — Know who to contact first",
+    default: "Selryn — Know exactly who to contact first",
     template: "%s · Selryn",
   },
   description:
     "AI sales prioritization for agencies and consultancies that sell proposals. Selryn ranks the clients and prospects you already have, shows why each is worth contacting now, and drafts the first line. Every score shows its evidence, and nothing sends without you.",
   openGraph: {
-    title: "Selryn — Know who to contact first",
+    title: "Selryn — Know exactly who to contact first",
     description:
-      "Who to contact. Why now. What to say first. Selryn ranks buyers by dated, sourced signals and separates facts from estimates.",
+      "Who to contact. Why now. What to do next. Selryn ranks buyers by dated, sourced signals and separates facts from estimates.",
     siteName: "Selryn",
   },
 };

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Check, Loader2, Pause, Play } from "lucide-react";
+import { Check, Loader2, Pause, Play, RotateCcw } from "lucide-react";
 
 /** Small pieces shared by the replay's two views. */
 
@@ -54,16 +54,29 @@ export function StepMark({ state }: { state: "done" | "running" | "waiting" }) {
   return <span className="size-5 shrink-0 rounded-full border border-[var(--mkt-line)]" aria-label="Waiting" />;
 }
 
-export function PlayButton({ playing, onClick }: { playing: boolean; onClick: () => void }) {
+const CONTROL =
+  "inline-flex items-center gap-1.5 rounded-full border border-[var(--mkt-line)] bg-[var(--mkt-surface)] px-3 py-1 text-[12px] font-medium text-[var(--mkt-ink)] transition-colors hover:border-[var(--mkt-brand)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mkt-brand)]";
+
+export function ReplayControls({
+  playing,
+  onToggle,
+  onReplay,
+}: {
+  playing: boolean;
+  onToggle: () => void;
+  onReplay: () => void;
+}) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--mkt-line)] bg-[var(--mkt-surface)] px-3 py-1 text-[12px] font-medium text-[var(--mkt-ink)] transition-colors hover:border-[var(--mkt-brand)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mkt-brand)]"
-    >
-      {playing ? <Pause className="size-3" aria-hidden /> : <Play className="size-3" aria-hidden />}
-      {playing ? "Pause" : "Play"}
-    </button>
+    <div className="flex items-center gap-1.5">
+      <button type="button" onClick={onToggle} className={CONTROL}>
+        {playing ? <Pause className="size-3" aria-hidden /> : <Play className="size-3" aria-hidden />}
+        {playing ? "Pause" : "Play"}
+      </button>
+      <button type="button" onClick={onReplay} className={CONTROL}>
+        <RotateCcw className="size-3" aria-hidden />
+        Replay
+      </button>
+    </div>
   );
 }
 

@@ -23,8 +23,7 @@ import { rescoreAccount } from "@/lib/intent/signals";
 
 function revalidateIntent(campaignId?: string, accountId?: string) {
   revalidatePath("/intent");
-  revalidatePath("/dashboard");
-  revalidatePath("/next-actions");
+  revalidatePath("/dashboard", "layout");
   if (campaignId) revalidatePath(`/intent/${campaignId}`);
   if (accountId) revalidatePath(`/intent/company/${accountId}`);
 }
@@ -278,8 +277,7 @@ export async function generateDraft(
     const session = await requireSession();
     const draft = await createOutreachDraftForAccount(session, campaignId, accountId);
     revalidateIntent(draft.campaignId, accountId);
-    revalidatePath("/dashboard");
-    revalidatePath("/next-actions");
+    revalidatePath("/dashboard", "layout");
     return { ok: true, data: { id: draft.id } };
   } catch (err) {
     return actionError(err, "Could not generate an outreach draft.");

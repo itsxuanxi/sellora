@@ -9,10 +9,9 @@ import { clearSampleData, seedSampleData } from "@/lib/sample-data";
 
 /** Sample rows show up on every revenue screen, so they all revalidate. */
 function revalidateEverything() {
+  revalidatePath("/dashboard", "layout");
   for (const path of [
-    "/dashboard",
     "/discovery",
-    "/next-actions",
     "/today",
     "/opportunities",
     "/outcomes",

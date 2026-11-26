@@ -6,23 +6,10 @@
  * than only a code review. `components/app/sidebar-nav.tsx` renders it and
  * owns the icons.
  *
- * Three primary entries, one per question a B2B seller asks:
- *
- *   Buyer Intent  who is showing real buying signals, and why   (the centre)
- *   Discovery     who are the right potential buyers
- *   Next Actions  what should I do about it
- *
- * And two supporting ones, which are infrastructure rather than capabilities:
- *
- *   Integrations  where the data comes from
- *   Settings      how this workspace is configured
- *
- * Buyer Intent is first and is the entry point; the other two exist to feed
- * it and to act on it.
- *
- * Nothing was deleted. The deal-follow-up screens the product used to lead
- * with (Today, Deals, Outcomes) still resolve — see `RETIRED_NAV_HREFS` — so a
- * bookmark or a Slack link from last week still lands somewhere useful.
+ * One workspace, five sections. Four are the dashboard, in the order a seller
+ * works: where to start, who, on what evidence, and what to do. Settings holds
+ * the configuration. Discovery (adding data) and Integrations (sources) are
+ * reached from the section each one feeds.
  */
 
 export interface NavDestination {
@@ -32,16 +19,16 @@ export interface NavDestination {
   answers: string;
 }
 
-/** The three questions. */
+/** The dashboard's sections. */
 export const NAV_DESTINATIONS: NavDestination[] = [
-  { name: "Buyer Intent", href: "/dashboard", answers: "Who is showing real buying signals, and why?" },
-  { name: "Discovery", href: "/discovery", answers: "Who are the right potential buyers?" },
-  { name: "Next Actions", href: "/next-actions", answers: "Who should I contact next, and what should I say?" },
+  { name: "Overview", href: "/dashboard", answers: "Who should I contact first today?" },
+  { name: "Buyers", href: "/dashboard/buyers", answers: "How do my buyers rank, and why?" },
+  { name: "Intent Signals", href: "/dashboard/signals", answers: "What happened, when, and who says so?" },
+  { name: "Recommendations", href: "/dashboard/recommendations", answers: "What should I do next, and what should I say?" },
 ];
 
-/** Infrastructure. Present in the rail, below a divider, not a capability. */
+/** Configuration, below a divider. */
 export const NAV_SUPPORTING: NavDestination[] = [
-  { name: "Integrations", href: "/integrations", answers: "Where does this data come from?" },
   { name: "Settings", href: "/settings", answers: "How is this workspace configured?" },
 ];
 
@@ -59,6 +46,7 @@ export const ALL_NAV_DESTINATIONS: NavDestination[] = [
  * answer than the page that absorbed them.
  */
 export const REDIRECTED_NAV_HREFS: Record<string, string> = {
+  "/next-actions": "/dashboard/recommendations",
   "/actions": "/outcomes",
   "/impact": "/outcomes",
   "/analytics": "/outcomes",
@@ -70,6 +58,8 @@ export const REDIRECTED_NAV_HREFS: Record<string, string> = {
  * linked from Settings, but they are not what Selryn leads with.
  */
 export const RETIRED_NAV_HREFS = [
+  "/discovery",
+  "/integrations",
   "/today",
   "/opportunities",
   "/outcomes",

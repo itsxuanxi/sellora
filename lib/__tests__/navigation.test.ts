@@ -13,36 +13,30 @@ import {
  * worth asserting are its shape and its honesty — not its styling.
  */
 
-test("the primary navigation is the three capabilities, and only those", () => {
+test("the workspace has five sections: four of the dashboard, and settings", () => {
   assert.deepEqual(
-    NAV_DESTINATIONS.map((i) => i.name),
-    ["Buyer Intent", "Discovery", "Next Actions"]
+    ALL_NAV_DESTINATIONS.map((i) => i.name),
+    ["Overview", "Buyers", "Intent Signals", "Recommendations", "Settings"]
   );
+  assert.deepEqual(NAV_SUPPORTING.map((i) => i.name), ["Settings"]);
 });
 
-test("infrastructure is separated from the capabilities", () => {
-  // Integrations and Settings matter enormously and are not features. Listing
-  // them alongside the three made the rail read as five equal things.
-  assert.deepEqual(
-    NAV_SUPPORTING.map((i) => i.name),
-    ["Integrations", "Settings"]
-  );
-  const primary = new Set(NAV_DESTINATIONS.map((i) => i.href));
-  for (const s of NAV_SUPPORTING) {
-    assert.equal(primary.has(s.href), false, `${s.name} is in both groups`);
-  }
-});
-
-test("Buyer Intent is the entry point", () => {
-  assert.equal(NAV_DESTINATIONS[0].name, "Buyer Intent");
+test("Overview is the entry point", () => {
+  assert.equal(NAV_DESTINATIONS[0].name, "Overview");
   assert.equal(NAV_DESTINATIONS[0].href, "/dashboard");
+});
+
+test("adding data and connecting sources were moved, not deleted", () => {
+  for (const kept of ["/discovery", "/integrations"]) {
+    assert.ok(RETIRED_NAV_HREFS.includes(kept), `${kept} lost its home`);
+  }
 });
 
 test("every destination goes somewhere real and says what it answers", () => {
   for (const item of ALL_NAV_DESTINATIONS) {
     // "#" was how the old Meetings item advertised a page that did not exist.
     assert.notEqual(item.href, "#", `${item.name} points nowhere`);
-    assert.match(item.href, /^\/[a-z-]+$/, `${item.name} has an odd href`);
+    assert.match(item.href, /^(\/[a-z-]+){1,2}$/, `${item.name} has an odd href`);
     assert.ok(
       item.answers.length > 10 && item.answers.includes("?"),
       `${item.name} does not state the question it answers`

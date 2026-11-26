@@ -49,6 +49,9 @@ export function BuyerProfile({ buyer }: { buyer: BuyerView }) {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-xl font-semibold tracking-tight">{buyer.name}</h2>
+              <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
+                Priority #{buyer.rank}
+              </span>
               {buyer.isSample && <SampleTag />}
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -67,7 +70,7 @@ export function BuyerProfile({ buyer }: { buyer: BuyerView }) {
         <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{SCORE_DISCLAIMER}</p>
       </header>
 
-      <Section title="Why they matter">
+      <Section title="Why now">
         {buyer.whyNow.length === 0 ? (
           <p className="text-sm text-muted-foreground">No qualifying signals yet.</p>
         ) : (
@@ -87,7 +90,7 @@ export function BuyerProfile({ buyer }: { buyer: BuyerView }) {
         )}
       </Section>
 
-      <Section title={`The proof (${buyer.evidence.length})`} tour="signal-timeline">
+      <Section title={`Evidence (${buyer.evidence.length}) — facts and estimates`} tour="signal-timeline">
         {buyer.evidence.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             No recent signals yet. Import some or connect a source in Discovery.
@@ -106,6 +109,8 @@ export function BuyerProfile({ buyer }: { buyer: BuyerView }) {
                       e.freshness === "ageing" ? "text-muted-foreground" : "text-foreground"
                     )}
                   >
+                    <time dateTime={e.occurredAt.toISOString()}>{e.occurredAt.toISOString().slice(0, 10)}</time>
+                    {" · "}
                     {e.recency}
                   </span>
                 </div>

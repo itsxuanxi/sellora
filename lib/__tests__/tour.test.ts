@@ -26,19 +26,19 @@ test("step ids are unique", () => {
 });
 
 test("route matching handles both exact and prefix routes", () => {
-  const dashboard = TOUR_STEPS.find((s) => s.route === "/dashboard")!;
-  assert.equal(stepMatchesRoute(dashboard, "/dashboard"), true);
-  assert.equal(stepMatchesRoute(dashboard, "/dashboards"), false);
+  const dashboard = TOUR_STEPS.find((s) => s.route === "/dashboard/buyers")!;
+  assert.equal(stepMatchesRoute(dashboard, "/dashboard/buyers"), true);
+  assert.equal(stepMatchesRoute(dashboard, "/dashboard/buyerz"), false);
   assert.equal(stepMatchesRoute(dashboard, "/opportunities/abc"), false);
 
   // A prefix route (trailing slash) matches any id beneath it.
   const prefix = { ...dashboard, route: "/opportunities/" };
   assert.equal(stepMatchesRoute(prefix, "/opportunities/cuid123"), true);
-  assert.equal(stepMatchesRoute(prefix, "/dashboard"), false);
+  assert.equal(stepMatchesRoute(prefix, "/dashboard/buyers"), false);
 });
 
 test("a visitor who wanders lands on a step for the page they are on", () => {
-  for (const route of ["/dashboard"]) {
+  for (const route of ["/dashboard/buyers"]) {
     const i = firstStepOnRoute(route);
     assert.ok(
       stepMatchesRoute(TOUR_STEPS[i], route),
@@ -50,7 +50,7 @@ test("a visitor who wanders lands on a step for the page they are on", () => {
 test("the whole story stays on the Buyer Intent screen", () => {
   // Choosing a buyer changes ?buyer=, not the route. A step that left the
   // screen mid-story would break the thread.
-  assert.ok(TOUR_STEPS.every((s) => s.route === "/dashboard"));
+  assert.ok(TOUR_STEPS.every((s) => s.route === "/dashboard/buyers"));
 });
 
 test("the four phases appear in order", () => {

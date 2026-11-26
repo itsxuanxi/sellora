@@ -13,13 +13,11 @@ import { Link } from "@/lib/i18n/navigation";
  * different reasons.
  */
 const LINKS = [
-  { key: "product", href: "/#how-it-works" },
+  { key: "product", href: "/product" },
+  { key: "howItWorks", href: "/how-it-works" },
   { key: "tryDemo", href: "/demo" },
   { key: "bookDemo", href: "/request-demo" },
-  { key: "pricing", href: "/#pricing" },
-  // Was "/#how-it-works", a marketing section with a one-paragraph note at the
-  // bottom of it. A buyer following a link labelled Security expects a page
-  // about security, and procurement expects to be able to send it to someone.
+  { key: "pricing", href: "/pricing" },
   { key: "security", href: "/security" },
   { key: "privacy", href: "/privacy" },
   { key: "terms", href: "/terms" },

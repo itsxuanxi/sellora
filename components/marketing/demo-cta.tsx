@@ -1,8 +1,12 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import dynamic from "next/dynamic";
 import { Link, usePathname } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
+
+const DemoModal = dynamic(() => import("@/components/marketing/demo-modal"), { ssr: false });
 
 /**
  * The nav's "Book a demo" link.
@@ -23,10 +27,22 @@ export function NavDemoCta({ className }: { className?: string }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
   const active = pathname === "/request-demo";
+  const [open, setOpen] = useState(false);
+  // A link followed from inside the form closes the modal behind it.
+  useEffect(() => setOpen(false), [pathname]);
+
+  /** A plain click books in place; new-tab clicks and no-script keep the link. */
+  function openModal(e: React.MouseEvent) {
+    if (active || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    setOpen(true);
+  }
 
   return (
+    <>
     <Link
       href="/request-demo"
+      onClick={openModal}
       aria-current={active ? "page" : undefined}
       className={cn(
         "hidden rounded px-2 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mkt-brand)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mkt-page)] md:block",
@@ -38,5 +54,7 @@ export function NavDemoCta({ className }: { className?: string }) {
     >
       {t("bookDemo")}
     </Link>
+    {open && <DemoModal title={t("bookDemo")} onClose={() => setOpen(false)} />}
+    </>
   );
 }

@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Compass,
-  Plug,
+  LayoutDashboard,
   Radar,
   Settings,
   Send,
+  Users,
 } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { cn } from "@/lib/utils";
@@ -33,17 +33,17 @@ export interface NavItem extends NavDestination {
 }
 
 const ICONS: Record<string, typeof Radar> = {
-  "Buyer Intent": Radar,
-  Discovery: Compass,
-  "Next Actions": Send,
-  Integrations: Plug,
+  Overview: LayoutDashboard,
+  Buyers: Users,
+  "Intent Signals": Radar,
+  Recommendations: Send,
   Settings,
 };
 
 const withIcons = (items: NavDestination[]): NavItem[] =>
   items.map((d) => ({ ...d, icon: ICONS[d.name] ?? Radar }));
 
-/** The three capabilities. Order and destinations come from lib/nav.ts. */
+/** The dashboard sections. Order and destinations come from lib/nav.ts. */
 export const primaryNav: NavItem[] = withIcons(NAV_DESTINATIONS);
 
 /** Infrastructure, below a divider. */
@@ -86,9 +86,11 @@ function NavLink({
     );
   }
 
+  // Overview is the root of the others, so only an exact match lights it.
   const active =
     resolved.active ??
-    (pathname === resolved.href || pathname.startsWith(resolved.href + "/"));
+    (pathname === resolved.href ||
+      (resolved.href !== "/dashboard" && pathname.startsWith(resolved.href + "/")));
 
   return (
     <Link
@@ -128,10 +130,6 @@ export function SidebarNav({
         />
       ))}
 
-      {/* Infrastructure sits below a divider rather than alongside the three
-          capabilities. Where the data comes from matters enormously and is
-          not a thing anyone opens daily; mixing it into the same list made
-          the rail read as five equal features. */}
       <div className="my-2 border-t border-border/60" />
 
       {supportingNav.map((item) => (
