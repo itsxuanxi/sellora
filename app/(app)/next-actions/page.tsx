@@ -7,27 +7,45 @@ import { NextActionPanel } from "@/components/intent/next-action-panel";
 import { BandBadge, SampleTag } from "@/components/intent/intent-ui";
 import { requireSession } from "@/lib/auth";
 import { getRankedBuyers } from "@/lib/intent/buyers";
+import { STAGE_LABEL, type BriefStage } from "@/lib/intent/brief";
+import { DRAFTS_PER_RUN } from "@/lib/intent/limits";
+import { PrepareButton } from "@/components/intent/prepare-button";
 
 export const metadata = { title: "Next Actions" };
+
+const GROUPS: BriefStage[] = ["ready", "needs_you", "queued", "decided", "watching"];
+
+/** How many cards one group shows before pointing at the full list. */
+const PER_GROUP = 8;
 
 /**
  * Next Actions — Buyer Intent turned into a short list of things to do.
  *
- * Only buyers worth acting on appear (medium or high). Each carries the same
+ * The approval queue: Selryn prepares each buyer worth acting on (medium or
+ * high), and this screen is where a person decides. Each carries the same
  * recommendation the profile shows, because both read `getRankedBuyers`.
  * Nothing is sent from here without an explicit approval on a draft.
  */
 export default async function NextActionsPage() {
   const session = await requireSession();
   const { buyers } = await getRankedBuyers(session.orgId);
-  const actionable = buyers.filter((b) => b.band !== "low").slice(0, 8);
+  // Grouped by what the person has to do; rank order is kept inside a group.
+  const worthIt = buyers.filter((b) => b.band !== "low");
+  const groups = GROUPS.map((stage) => ({
+    stage,
+    items: worthIt.filter((b) => b.stage === stage),
+  })).filter((g) => g.items.length > 0);
+  const actionable = groups.flatMap((g) => g.items);
+  const queued = worthIt.filter((b) => b.stage === "queued").length;
 
   return (
     <>
       <PageHeader
         title="Next Actions"
-        description="Who to contact next, why it matters now, and a draft you review. Selryn never sends anything on its own."
-      />
+        description="Selryn scores, checks and drafts after every import and once a day. You make every final call — it never sends anything on its own."
+      >
+        {queued > 0 && <PrepareButton count={Math.min(queued, DRAFTS_PER_RUN)} />}
+      </PageHeader>
 
       {actionable.length === 0 ? (
         <EmptyState
@@ -46,31 +64,49 @@ export default async function NextActionsPage() {
           </Button>
         </EmptyState>
       ) : (
-        <ol className="grid gap-4">
-          {actionable.map((b, i) => (
-            <li key={b.id} className="rounded-2xl border border-border/70 bg-card p-5 sm:p-6">
-              <div className="mb-4 flex flex-wrap items-center gap-2">
-                <span className="text-xs tabular-nums text-muted-foreground">{i + 1}</span>
-                <Link
-                  href={`/dashboard?buyer=${b.id}#profile`}
-                  className="font-medium underline-offset-2 hover:underline"
-                >
-                  {b.name}
-                </Link>
-                <BandBadge band={b.band} />
-                <span className="text-xs tabular-nums text-muted-foreground">{b.score}/100</span>
-                {b.isSample && <SampleTag />}
-              </div>
-              {b.whyNow[0] && (
-                <p className="mb-4 text-sm text-muted-foreground">
-                  <span className="font-medium text-foreground">Why it matters: </span>
-                  {b.whyNow[0]}
+        <div className="space-y-8">
+          {groups.map((g) => (
+            <section key={g.stage}>
+              <h2 className="mb-3 text-sm font-semibold">
+                {g.stage === "watching" ? "Set aside" : STAGE_LABEL[g.stage]}{" "}
+                <span className="font-normal tabular-nums text-muted-foreground">{g.items.length}</span>
+              </h2>
+              <ol className="grid gap-4">
+                {g.items.slice(0, PER_GROUP).map((b) => (
+                  <li key={b.id} className="rounded-2xl border border-border/70 bg-card p-5 sm:p-6">
+                    <div className="mb-4 flex flex-wrap items-center gap-2">
+                      <span className="text-xs tabular-nums text-muted-foreground">
+                        {buyers.indexOf(b) + 1}
+                      </span>
+                      <Link
+                        href={`/dashboard?buyer=${b.id}#profile`}
+                        className="font-medium underline-offset-2 hover:underline"
+                      >
+                        {b.name}
+                      </Link>
+                      <BandBadge band={b.band} />
+                      <span className="text-xs tabular-nums text-muted-foreground">{b.score}/100</span>
+                      {b.isSample && <SampleTag />}
+                    </div>
+                    {b.whyNow[0] && (
+                      <p className="mb-4 text-sm text-muted-foreground">
+                        <span className="font-medium text-foreground">Why it matters: </span>
+                        {b.whyNow[0]}
+                      </p>
+                    )}
+                    <NextActionPanel buyer={b} />
+                  </li>
+                ))}
+              </ol>
+              {g.items.length > PER_GROUP && (
+                <p className="mt-3 text-sm text-muted-foreground">
+                  {g.items.length - PER_GROUP} more in{" "}
+                  <Link href="/dashboard" className="underline underline-offset-2">Buyer Intent</Link>.
                 </p>
               )}
-              <NextActionPanel buyer={b} />
-            </li>
+            </section>
           ))}
-        </ol>
+        </div>
       )}
     </>
   );

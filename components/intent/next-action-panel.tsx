@@ -1,5 +1,6 @@
 import type { BuyerView } from "@/lib/intent/buyers";
 import { DraftActions } from "@/components/intent/draft-actions";
+import { BriefChecks } from "@/components/intent/brief-checks";
 import { FeedbackButtons } from "@/components/intent/feedback-buttons";
 
 /**
@@ -30,6 +31,18 @@ export function NextActionPanel({ buyer }: { buyer: BuyerView }) {
       </div>
 
       <p className="text-sm">{next.action}</p>
+
+      <BriefChecks buyer={buyer} />
+
+      {buyer.draft?.status === "DRAFT" && !buyer.draft.insufficientEvidence && (
+        <div className="rounded-xl border border-border/70 bg-muted/40 p-4">
+          <p className="text-xs text-muted-foreground">Prepared draft</p>
+          <p className="mt-1 text-sm font-medium">{buyer.draft.subject}</p>
+          <p className="mt-2 line-clamp-4 whitespace-pre-line text-sm text-muted-foreground">
+            {buyer.draft.body}
+          </p>
+        </div>
+      )}
 
       <ul className="list-disc space-y-0.5 pl-5 text-xs text-muted-foreground">
         {next.followUps.map((f) => (

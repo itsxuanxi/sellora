@@ -17,6 +17,7 @@ import {
   editDraft,
   rejectDraft,
 } from "@/lib/intent/drafts";
+import { prepareBuyers } from "@/lib/intent/autopilot";
 import { recordFeedback, type FeedbackLabel } from "@/lib/intent/feedback";
 import { rescoreAccount } from "@/lib/intent/signals";
 
@@ -83,7 +84,7 @@ export async function createIntentCampaign(
 export async function importSignalsCsv(
   campaignId: string | null,
   csvText: string
-): Promise<ActionResult<{ created: number; matched: number; signals: number; deduped: number; errors: string[] }>> {
+): Promise<ActionResult<{ created: number; matched: number; signals: number; deduped: number; drafted: number; errors: string[] }>> {
   try {
     const session = await requireSession();
     campaignId = campaignId || (await ensureDefaultCampaign(session.orgId));
@@ -101,6 +102,7 @@ export async function importSignalsCsv(
     }
 
     const summary = await ingestDetectedSignals(session, campaignId, detected);
+    const prepared = await prepareQuietly(session.orgId);
     revalidateIntent(campaignId);
     if (summary.limitMessage && summary.accountsCreated + summary.accountsMatched === 0) {
       return { ok: false, error: summary.limitMessage };
@@ -112,6 +114,7 @@ export async function importSignalsCsv(
         matched: summary.accountsMatched,
         signals: summary.signalsCreated,
         deduped: summary.signalsDeduped,
+        drafted: prepared,
         errors: [
           ...errors.map((e) => `Row ${e.row}: ${e.message}`),
           ...(summary.skippedAtLimit > 0
@@ -130,7 +133,7 @@ export async function importSignalsCsv(
 export async function runMockDetection(
   campaignId: string | null,
   companyNamesRaw: string
-): Promise<ActionResult<{ created: number; matched: number; signals: number; deduped: number }>> {
+): Promise<ActionResult<{ created: number; matched: number; signals: number; deduped: number; drafted: number }>> {
   try {
     const session = await requireSession();
     campaignId = campaignId || (await ensureDefaultCampaign(session.orgId));
@@ -157,6 +160,7 @@ export async function runMockDetection(
       create: { orgId: session.orgId, provider: mockProvider.key, status: "CONNECTED", lastRunAt: new Date() },
     });
 
+    const prepared = await prepareQuietly(session.orgId);
     revalidateIntent(campaignId);
     return {
       ok: true,
@@ -165,10 +169,91 @@ export async function runMockDetection(
         matched: summary.accountsMatched,
         signals: summary.signalsCreated,
         deduped: summary.signalsDeduped,
+        drafted: prepared,
       },
     };
   } catch (err) {
     return actionError(err, "Demo detection failed — please retry.");
+  }
+}
+
+/** Preparation is a bonus on top of an import: its failure never fails one. */
+async function prepareQuietly(orgId: string, accountId?: string): Promise<number> {
+  try {
+    const report = await prepareBuyers(orgId, { accountId });
+    return report.drafted;
+  } catch (err) {
+    console.error("[autopilot] preparation failed:", err);
+    return 0;
+  }
+}
+
+export async function prepareNow(): Promise<ActionResult<{ drafted: number }>> {
+  try {
+    const session = await requireSession();
+    const report = await prepareBuyers(session.orgId);
+    revalidateIntent();
+    return { ok: true, data: { drafted: report.drafted } };
+  } catch (err) {
+    return actionError(err, "Could not prepare drafts. Please try again.");
+  }
+}
+
+const buyerContactSchema = z.object({
+  name: z.string().trim().min(1, "Add the person's name.").max(120),
+  position: z.string().trim().max(120),
+  email: z.string().trim().email("Enter a valid email address."),
+});
+
+/**
+ * Supplies the one thing a blocked brief was waiting for — a contact, or that
+ * contact's email — then drafts straight away.
+ */
+export async function saveBuyerContact(
+  accountId: string,
+  contactId: string | null,
+  input: { name: string; position: string; email: string }
+): Promise<ActionResult<{ drafted: number }>> {
+  try {
+    const session = await requireSession();
+    const parsed = buyerContactSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+    const account = await db.account.findFirst({ where: { id: accountId, orgId: session.orgId } });
+    if (!account) return { ok: false, error: "Account not found." };
+
+    const data = { ...parsed.data, position: parsed.data.position || null };
+    if (contactId) {
+      const { count } = await db.prospect.updateMany({
+        where: { id: contactId, accountId, orgId: session.orgId },
+        data,
+      });
+      if (count === 0) return { ok: false, error: "Contact not found." };
+      // A draft already waiting now has someone to go to.
+      await db.outreachDraft.updateMany({
+        where: { accountId, orgId: session.orgId, status: "DRAFT", prospectId: null },
+        data: { prospectId: contactId },
+      });
+    } else {
+      const created = await db.prospect.create({
+        data: {
+          ...data,
+          orgId: session.orgId,
+          accountId,
+          company: account.name,
+          isSample: account.isSample,
+        },
+      });
+      await db.outreachDraft.updateMany({
+        where: { accountId, orgId: session.orgId, status: "DRAFT", prospectId: null },
+        data: { prospectId: created.id },
+      });
+    }
+
+    const drafted = await prepareQuietly(session.orgId, accountId);
+    revalidateIntent(undefined, accountId);
+    return { ok: true, data: { drafted } };
+  } catch (err) {
+    return actionError(err, "Could not save the contact.");
   }
 }
 

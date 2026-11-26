@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { actionError, type ActionResult } from "@/lib/types";
+import { prepareBuyers } from "@/lib/intent/autopilot";
 import { clearSampleData, seedSampleData } from "@/lib/sample-data";
 
 /** Sample rows show up on every revenue screen, so they all revalidate. */
@@ -50,6 +51,9 @@ export async function loadSampleDataAction(): Promise<ActionResult> {
     await seedSampleData(db, session.orgId, {
       applyIdentity: session.org.isSample,
     });
+    await prepareBuyers(session.orgId, { limit: 20 }).catch((err) =>
+      console.error("[sample] could not prepare drafts:", err)
+    );
     revalidateEverything();
     return { ok: true, data: undefined };
   } catch (e) {

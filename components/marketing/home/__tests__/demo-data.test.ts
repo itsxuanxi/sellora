@@ -6,6 +6,7 @@ import {
   INTEGRATION_CATALOG,
   TRUST_POINTS,
 } from "@/components/marketing/home/demo-data";
+import { sampleBrief } from "@/components/marketing/home/brief-sample";
 import { rankedSampleBuyers } from "@/components/marketing/home/intent-preview";
 import { classifyEvidence } from "@/lib/intent/presentation";
 
@@ -114,6 +115,9 @@ test("homepage copy never presents a score as a purchase probability", () => {
   const copy = [
     "hero.tsx",
     "intent-preview.tsx",
+    "brief-sample.ts",
+    "brief-player.tsx",
+    "pipeline.tsx",
     "intent-sections.tsx",
     "pricing.tsx",
   ]
@@ -152,8 +156,16 @@ test("the homepage is positioned on sales prioritization, not on the product it 
 });
 
 test("nothing on the homepage claims the product sends on its own", () => {
-  const copy = ["hero.tsx", "intent-sections.tsx"].map(read).join(" ").toLowerCase();
+  const copy = ["hero.tsx", "brief-player.tsx", "pipeline.tsx", "intent-sections.tsx"].map(read).join(" ").toLowerCase();
   for (const banned of ["auto-send", "autopilot", "sends for you", "automatically send"]) {
     assert.ok(!copy.includes(banned), `homepage says "${banned}"`);
   }
+});
+
+test("the hero brief shows the engine's own score, and says it is sample data", () => {
+  const now = new Date();
+  const brief = sampleBrief(now);
+  assert.equal(brief.score, rankedSampleBuyers(now)[0].score);
+  assert.ok(brief.checks.length > 0 && brief.evidence.length > 0);
+  assert.match(read("brief-player.tsx"), /Sample data/);
 });

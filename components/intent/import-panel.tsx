@@ -37,7 +37,9 @@ export function ImportPanel({ campaignId }: { campaignId: string | null }) {
         return;
       }
       toast.success(
-        `${result.data.created} new compan${result.data.created === 1 ? "y" : "ies"}, ${result.data.signals} signal(s) added (${result.data.deduped} already existed).`
+        `${result.data.created} new compan${result.data.created === 1 ? "y" : "ies"}, ${result.data.signals} signal(s) added (${result.data.deduped} already existed).${
+          result.data.drafted > 0 ? ` ${result.data.drafted} draft(s) ready in Next Actions.` : ""
+        }`
       );
       if (result.data.errors.length > 0) {
         toast.warning(`${result.data.errors.length} row(s) skipped — see console.`);
@@ -60,7 +62,9 @@ export function ImportPanel({ campaignId }: { campaignId: string | null }) {
         return;
       }
       toast.success(
-        `Demo detection ran on ${result.data.created + result.data.matched} compan(ies) — ${result.data.signals} signal(s) generated.`
+        `Demo detection ran on ${result.data.created + result.data.matched} compan(ies) — ${result.data.signals} signal(s) generated.${
+          result.data.drafted > 0 ? ` ${result.data.drafted} draft(s) ready in Next Actions.` : ""
+        }`
       );
       setCompanyNames("");
       router.refresh();

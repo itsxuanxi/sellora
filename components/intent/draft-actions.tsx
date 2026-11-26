@@ -102,7 +102,7 @@ export function DraftActions({
 
   if (!draft) {
     return (
-      <Button size="sm" onClick={handleGenerate} disabled={pending} data-tour="draft-outreach">
+      <Button size="sm" onClick={handleGenerate} disabled={pending}>
         <Sparkles className="size-4" />
         {pending ? "Drafting…" : "Draft Outreach"}
       </Button>
@@ -119,7 +119,7 @@ export function DraftActions({
 
   return (
     <>
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1.5" data-tour="prepared-draft">
         <Button
           size="sm"
           variant="outline"
@@ -141,7 +141,7 @@ export function DraftActions({
           <Check className="size-3.5" />
           Approve &amp; Send
         </Button>
-        <Button size="sm" variant="ghost" onClick={handleReject} disabled={pending}>
+        <Button size="sm" variant="ghost" onClick={handleReject} disabled={pending} aria-label="Reject draft">
           <X className="size-3.5" />
         </Button>
       </div>

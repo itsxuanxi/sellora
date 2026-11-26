@@ -90,12 +90,12 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "draft",
     route: "/dashboard",
-    target: "draft-outreach",
+    target: "prepared-draft",
     phase: "Act",
-    title: "A draft built from the evidence",
-    body: "Selryn writes from the signals above and cites only what it can show. It drafts; it does not send.",
-    instruction: "Click “Draft Outreach”.",
-    advance: "click",
+    title: "The draft is already written",
+    body: "Selryn scored the company, checked what was missing and drafted from the signals above before you opened it. It drafts; it does not send.",
+    instruction: "Open the preview if you like, then continue.",
+    advance: "read",
     placement: "top",
   },
   {

@@ -20,6 +20,7 @@ import {
   type Indicator,
   type NextAction,
 } from "@/lib/intent/presentation";
+import { briefStage, checkBuyer, type BriefCheck, type BriefStage } from "@/lib/intent/brief";
 
 /**
  * The one place a company becomes a "buyer" a person can read.
@@ -66,6 +67,8 @@ export interface BuyerView {
   timeline: Indicator;
   readiness: Indicator;
   next: NextAction;
+  checks: BriefCheck[];
+  stage: BriefStage;
   contacts: { id: string; name: string; position: string | null; email: string | null }[];
   draft: {
     id: string;
@@ -189,6 +192,27 @@ export async function getRankedBuyers(orgId: string): Promise<BuyerList> {
         return `${e.label}, ${e.recency}${e.detail ? ` — ${e.detail}` : ""}`;
       });
 
+    const fit = icpFit(a, criteria);
+    const next = recommendNextAction({
+      band,
+      signals: dated,
+      contacts,
+      buyerTitles: criteria.buyerTitles,
+      now,
+    });
+    const judgment = currentJudgment(a.userFeedback[0]?.label);
+    const checks = checkBuyer({ evidence, contact: next.contact, fit: fit.label, now });
+    const stage = briefStage({
+      band,
+      judgment,
+      checks,
+      draft: draft ?? null,
+      newestDetectedAt: a.buyingSignals.reduce<Date | null>(
+        (max, s) => (!max || s.detectedAt > max ? s.detectedAt : max),
+        null
+      ),
+    });
+
     return {
       id: a.id,
       name: a.name,
@@ -202,7 +226,7 @@ export async function getRankedBuyers(orgId: string): Promise<BuyerList> {
       confidence: a.buyingIntentConfidence ?? "low",
       whyNow,
       scoredAt: a.buyingIntentScoredAt,
-      fit: icpFit(a, criteria),
+      fit,
       evidence,
       breakdown: (snapshot?.components ?? [])
         .filter((c) => c.ruleKey !== "no_signals")
@@ -215,13 +239,9 @@ export async function getRankedBuyers(orgId: string): Promise<BuyerList> {
         }),
       timeline: timelineIndicator(dated, now),
       readiness: readinessIndicator(dated, now),
-      next: recommendNextAction({
-        band,
-        signals: dated,
-        contacts,
-        buyerTitles: criteria.buyerTitles,
-        now,
-      }),
+      next,
+      checks,
+      stage,
       contacts,
       draft: draft
         ? {
@@ -235,7 +255,7 @@ export async function getRankedBuyers(orgId: string): Promise<BuyerList> {
           }
         : null,
       campaignId: a.campaignMemberships[0]?.campaignId ?? draft?.campaignId ?? null,
-      judgment: currentJudgment(a.userFeedback[0]?.label),
+      judgment,
     };
   });
 

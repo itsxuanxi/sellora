@@ -1,16 +1,13 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { IntentPreview } from "@/components/marketing/home/intent-preview";
+import { AutoBrief } from "@/components/marketing/home/auto-brief";
 
 /**
  * Screen 1 — the claim, and the evidence for it.
  *
- * Left: one sentence of positioning and the two ways in. Right: the actual
- * Buyer Intent screen, running on labelled sample data. The product surface
- * takes the larger column and, from `lg` up, runs past the right edge of the
- * viewport: a surface wider than the window reads as a screenshot of
- * something larger, and the same panel boxed inside a container reads as an
- * illustration. The copy column still lines up with the nav and the footer.
+ * Left: one sentence of positioning and the two ways in. Right: one buyer's
+ * brief being prepared, on labelled sample data. The product surface
+ * takes the larger column, and both columns line up with the nav and footer.
  *
  * min-w-0 on both grid columns is load-bearing: grid items default to
  * min-width:auto, so wide content would otherwise stretch the grid past the
@@ -20,14 +17,14 @@ export function Hero({ startHref }: { startHref: string }) {
   return (
     <section
       id="product"
-      className="relative isolate overflow-hidden border-b border-[var(--mkt-line)] pb-20 pt-28 md:pb-24 md:pt-32 lg:flex lg:min-h-[calc(100svh-6.5rem)] lg:items-center lg:py-24"
+      className="relative isolate overflow-hidden border-b border-[var(--mkt-line)] pb-20 pt-28 md:pb-24 md:pt-32 lg:flex lg:min-h-[calc(100svh-6.5rem)] lg:items-center lg:pb-16 lg:pt-36"
     >
       <div
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[620px] bg-[radial-gradient(ellipse_60%_100%_at_78%_0%,rgba(103,87,229,0.07),transparent_70%)]"
         aria-hidden
       />
 
-      <div className="relative mx-auto grid w-full max-w-[1320px] items-center gap-14 px-5 md:px-8 lg:mx-0 lg:max-w-none lg:grid-cols-[minmax(0,40fr)_minmax(0,60fr)] lg:gap-14 lg:pl-[max(2rem,calc((100vw-1320px)/2))] lg:pr-0 xl:gap-16">
+      <div className="relative mx-auto grid w-full max-w-[1320px] items-center gap-14 px-5 md:px-8 lg:mx-0 lg:max-w-none lg:grid-cols-[minmax(0,44fr)_minmax(0,56fr)] lg:gap-14 lg:pl-[max(2rem,calc((100vw-1320px)/2))] lg:pr-[max(2rem,calc((100vw-1320px)/2))] xl:gap-16">
         <div className="min-w-0 max-w-[540px]">
           <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-[var(--mkt-brand-deep)]">
             AI sales prioritization · for agencies and consultancies
@@ -40,8 +37,8 @@ export function Hero({ startHref }: { startHref: string }) {
           <p className="mt-7 max-w-[30rem] text-pretty text-[17px] leading-[1.6] text-[var(--mkt-muted)]">
             For founders and small teams who sell proposals. Selryn ranks the
             clients and prospects you already have, shows the dated, sourced
-            reason each one is worth your time now, and drafts the first line
-            to say.
+            reason each one is worth your time now, and has a draft waiting
+            before you open it. You make every final call.
           </p>
 
           <p className="mt-4 text-[15px] font-medium text-[var(--mkt-ink)]">
@@ -86,7 +83,7 @@ export function Hero({ startHref }: { startHref: string }) {
         </div>
 
         <div className="relative min-w-0">
-          <IntentPreview />
+          <AutoBrief />
         </div>
       </div>
     </section>
