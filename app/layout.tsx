@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     template: "%s · Selryn",
   },
   description:
-    "AI sales prioritization for agencies and consultancies that sell proposals. Selryn ranks the clients and prospects you already have, shows why each is worth contacting now, and drafts the first line. Every score shows its evidence, and nothing sends without you.",
+    "AI sales prioritization for small growth agencies that sell proposals to B2B tech and SaaS companies. Selryn ranks the clients and prospects you already have, shows why each is worth contacting now, and drafts the first line. Every score shows its evidence, and nothing sends without you.",
   openGraph: {
     title: "Selryn — Know exactly who to contact first",
     description:

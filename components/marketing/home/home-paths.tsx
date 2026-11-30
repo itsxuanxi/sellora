@@ -12,8 +12,8 @@ export function HomePaths() {
   return (
     <Section className="bg-[var(--mkt-page)]">
       <p className="max-w-2xl text-balance text-2xl font-medium leading-snug tracking-tight text-[var(--mkt-ink)] sm:text-[1.9rem]">
-        Not another CRM, and not a chatbot. One ranked list for small B2B agencies and
-        consultancies, with the reason beside every name.
+        Not another CRM, and not a chatbot. One ranked list for small growth agencies that
+        sell proposals to B2B tech and SaaS companies, with the reason beside every name.
       </p>
       <div className="mt-14 grid gap-10 md:grid-cols-3">
         {PATHS.map((p) => (

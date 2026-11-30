@@ -27,7 +27,7 @@ export function Hero({ startHref }: { startHref: string }) {
       <div className="relative mx-auto grid w-full max-w-[1320px] items-center gap-14 px-5 md:px-8 lg:mx-0 lg:max-w-none lg:grid-cols-[minmax(0,44fr)_minmax(0,56fr)] lg:gap-14 lg:pl-[max(2rem,calc((100vw-1320px)/2))] lg:pr-[max(2rem,calc((100vw-1320px)/2))] xl:gap-16">
         <div className="min-w-0 max-w-[540px]">
           <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-[var(--mkt-brand-deep)]">
-            AI sales prioritization · for small B2B agencies and consultancies
+            AI sales prioritization · for small growth agencies selling to B2B SaaS
           </p>
 
           <h1 className="mt-4 text-balance text-[2.6rem] font-medium leading-[1.03] tracking-[-0.03em] text-[var(--mkt-ink)] sm:text-[3.4rem] lg:text-[3.7rem] xl:text-[4.1rem]">

@@ -157,6 +157,7 @@ test("every public page carries the same positioning", () => {
   assert.match(hero, /Know exactly who to contact first\./);
   assert.match(hero, /Identify high-intent buyers, understand why they matter now, and know what to do next\./);
   assert.match(hero, /Who to contact\. Why now\. What to do next\./);
+  assert.match(hero, /for small growth agencies selling to B2B SaaS/);
   const copy = ["hero.tsx", "home-paths.tsx", "capabilities.tsx", "how-it-works.tsx"].map(read).join(" ").toLowerCase();
   for (const dropped of ["what to say first", "proposals that went quiet", "went quiet"]) {
     assert.ok(!copy.includes(dropped), `the site still says "${dropped}"`);

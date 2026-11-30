@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   // brand up into "Request a Demo | Selryn · Selryn".
   title: { absolute: "Request a Demo | Selryn" },
   description:
-    "Tell us how your sales team finds and prioritises buyers today, and we will walk through what Selryn would surface from your own data.",
+    "Tell us how your agency finds and prioritises buyers today, and we will walk through what Selryn would surface from your own data.",
 };
 
 /**
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
  */
 
 const POINTS = [
-  "A walkthrough of how your team prioritises buyers today, not a slide deck",
+  "A walkthrough of how your agency prioritises buyers today, not a slide deck",
   "Which of your accounts Selryn would have ranked first, and on what evidence",
   "A straight answer on what is built, what needs setting up, and what is not written yet",
 ];
@@ -39,12 +39,12 @@ const POINTS = [
  * strip of invented marks is the exact kind of claim this product is built to
  * argue against. Saying who it is built for is true and costs nothing.
  */
-// Who decides each day who to contact, at the small firms that sell proposals.
+// Who decides each day who to contact, at small growth agencies that sell proposals.
 // Sales leaders and revenue operations want forecasts, which is another product.
 const AUDIENCE = [
-  "Founder-led sales",
-  "Agency and consultancy owners",
-  "Account executives at small firms",
+  "Growth agency founders",
+  "Teams of 2–10",
+  "Selling to B2B tech and SaaS companies",
 ];
 
 export default function RequestDemoPage() {
@@ -74,7 +74,7 @@ export default function RequestDemoPage() {
           </h1>
 
           <p className="mt-6 text-pretty text-[16.5px] leading-relaxed text-[var(--mkt-muted)]">
-            Describe how your team finds and prioritises buyers today, and
+            Describe how your agency finds and prioritises buyers today, and
             we&apos;ll walk through what Selryn would surface from your own
             data &mdash; which companies it would rank first, on what
             evidence, and what it would suggest you do next.
@@ -114,7 +114,7 @@ export default function RequestDemoPage() {
 
           <div className="mt-10 border-t border-[var(--mkt-line)] pt-6">
             <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--mkt-muted)]">
-              Built for founders and small teams who sell proposals
+              Built for small growth agencies that sell proposals
             </p>
             <p className="mt-3 text-[14px] leading-relaxed text-[var(--mkt-muted)]">
               {AUDIENCE.join(" · ")}
