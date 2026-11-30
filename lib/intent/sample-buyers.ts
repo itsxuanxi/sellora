@@ -45,6 +45,11 @@ interface SampleBuyer {
   signals: SampleSignal[];
 }
 
+/** What the invented seller does, and whom it sells to. The workspace seed and
+ *  the public replay both read these, so they describe the same agency. */
+export const SAMPLE_SELLER_PITCH = "We run growth marketing for B2B tech and SaaS companies";
+export const SAMPLE_BUYER_TITLES = ["VP Marketing", "Head of Marketing", "Head of Growth", "VP of Growth", "CMO", "Founder", "CEO"];
+
 export const SAMPLE_BUYERS: SampleBuyer[] = [
   {
     name: "Tessellate Robotics",
@@ -53,13 +58,13 @@ export const SAMPLE_BUYERS: SampleBuyer[] = [
     companySize: "51-200",
     region: "United States",
     contacts: [
-      { name: "Priya Raman", position: "CTO", email: "priya@tessellate-robotics.example" },
+      { name: "Priya Raman", position: "VP Marketing", email: "priya@tessellate-robotics.example" },
       { name: "Jon Ahlberg", position: "Office Manager", email: "jon@tessellate-robotics.example" },
     ],
     signals: [
       { type: "funding_round", title: "Series A announced", evidence: "Press release dated 6 days ago names a Series A round.", daysAgo: 6, confidence: "high", url: "https://example.com/sample/tessellate-series-a" },
-      { type: "job_surge", title: "9 engineering roles opened in two weeks", evidence: "9 postings first seen between day 0 and day 14 on the careers page.", daysAgo: 4, confidence: "high", url: "https://example.com/sample/tessellate-careers" },
-      { type: "hard_to_fill_role", title: "Staff ML engineer role open", evidence: "Listing first seen 9 days ago, still active.", daysAgo: 9, confidence: "medium" },
+      { type: "job_surge", title: "9 marketing and sales roles opened in two weeks", evidence: "9 postings first seen between day 0 and day 14 on the careers page.", daysAgo: 4, confidence: "high", url: "https://example.com/sample/tessellate-careers" },
+      { type: "hard_to_fill_role", title: "Demand generation lead role open", evidence: "Listing first seen 9 days ago, still active.", daysAgo: 9, confidence: "medium" },
     ],
   },
   {
@@ -69,11 +74,11 @@ export const SAMPLE_BUYERS: SampleBuyer[] = [
     companySize: "11-50",
     region: "Sweden",
     contacts: [
-      { name: "Elin Strand", position: "VP Engineering", email: "elin@harborandpine.example" },
+      { name: "Elin Strand", position: "Head of Growth", email: "elin@harborandpine.example" },
     ],
     signals: [
-      { type: "security_review_started", title: "Security questionnaire requested", evidence: "Their security lead asked for your SOC 2 report on the shared thread.", daysAgo: 3, confidence: "high" },
-      { type: "demo_requested", title: "Demo requested from the website form", evidence: "Form submission, 5 days ago.", daysAgo: 5, confidence: "high" },
+      { type: "demo_requested", title: "Walkthrough requested from the website form", evidence: "Form submission, 3 days ago.", daysAgo: 3, confidence: "high" },
+      { type: "security_review_started", title: "Vendor security questionnaire sent", evidence: "Their operations lead sent your agency a data-access questionnaire on the shared thread.", daysAgo: 5, confidence: "high" },
       { type: "multi_stakeholder", title: "Second person joined the thread", evidence: "A finance contact was added on the 8th day.", daysAgo: 8, confidence: "medium" },
     ],
   },
@@ -84,13 +89,13 @@ export const SAMPLE_BUYERS: SampleBuyer[] = [
     companySize: "51-200",
     region: "United Kingdom",
     contacts: [
-      { name: "Marcus Webb", position: "Head of Engineering", email: "marcus@lumenridge.example" },
+      { name: "Marcus Webb", position: "Head of Marketing", email: "marcus@lumenridge.example" },
       { name: "Tara Osei", position: "Product Designer", email: "tara@lumenridge.example" },
     ],
     signals: [
       { type: "pricing_page_viewed", title: "Pricing page viewed twice", evidence: "Two sessions from the same company domain within 48 hours.", daysAgo: 2, confidence: "medium" },
       { type: "repeat_site_visit", title: "Returned to the site", evidence: "Third visit this month.", daysAgo: 4, confidence: "medium" },
-      { type: "competitor_research", title: "Visited a comparison page", evidence: "Visited a page comparing you with an alternative. Company identified by IP match, which is imprecise.", daysAgo: 6, confidence: "low" },
+      { type: "competitor_research", title: "Visited a comparison page", evidence: "Visited a page comparing your agency with another. Company identified by IP match, which is imprecise.", daysAgo: 6, confidence: "low" },
     ],
   },
   {
@@ -104,7 +109,7 @@ export const SAMPLE_BUYERS: SampleBuyer[] = [
     ],
     signals: [
       { type: "funding_round", title: "Seed extension", evidence: "Filed 25 days ago.", daysAgo: 25, confidence: "medium", url: "https://example.com/sample/quillstack-filing" },
-      { type: "job_surge", title: "5 roles opened", evidence: "5 postings first seen within 10 days.", daysAgo: 10, confidence: "medium" },
+      { type: "job_surge", title: "5 go-to-market roles opened", evidence: "5 postings first seen within 10 days.", daysAgo: 10, confidence: "medium" },
       { type: "product_launch", title: "Shipped a new product line", evidence: "Launch post, 18 days ago.", daysAgo: 18, confidence: "medium" },
     ],
   },

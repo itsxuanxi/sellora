@@ -1,6 +1,6 @@
 import { computeIntentScore } from "@/lib/intent/scoring";
 import { SIGNAL_LABELS } from "@/lib/intent/config";
-import { SAMPLE_BUYERS } from "@/lib/intent/sample-buyers";
+import { SAMPLE_BUYERS, SAMPLE_BUYER_TITLES, SAMPLE_SELLER_PITCH } from "@/lib/intent/sample-buyers";
 import { localIntentBrief } from "@/lib/intent/ai";
 import {
   BAND_LABEL,
@@ -22,12 +22,10 @@ import {
 
 const DAY = 86_400_000;
 
-const SAMPLE_BUYER_TITLES = ["CTO", "VP Engineering", "Head of Engineering", "Founder", "CEO", "VP of Growth"];
-
 /** The invented seller the sample draft is written for. */
 const SAMPLE_SELLER = {
-  name: "Sample Studio",
-  description: "We design and build product websites for software teams",
+  name: "Sample Growth Studio",
+  description: SAMPLE_SELLER_PITCH,
   senderName: "Alex",
 };
 

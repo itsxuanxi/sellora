@@ -230,6 +230,16 @@ test("the replay shows the engine's own scores and ranking", () => {
   assert.equal(run.top.name, ranked[0].name);
 });
 
+test("the sample data depicts a growth agency selling to marketing and growth buyers", () => {
+  const run = sampleRun(new Date());
+  assert.match(run.top.draftLines.join(" "), /growth marketing for B2B tech and SaaS companies/);
+  assert.match(run.top.contact, /Marketing|Growth|CMO|Founder|CEO/);
+  const sources = ["lib/sample-data.ts", "lib/intent/sample-buyers.ts"]
+    .map((f) => readFileSync(path.join(process.cwd(), f), "utf8"))
+    .join(" ");
+  assert.doesNotMatch(sources, /code.review|Acme Labs|\bCTO\b|VP Engineering|Head of Engineering|engineering/i);
+});
+
 test("a company with no readiness record is told so, not given one", () => {
   const run = sampleRun(new Date());
   assert.ok(run.companies.some((c) => !c.readiness.supported && /no budget evidence/i.test(c.readiness.label)));
