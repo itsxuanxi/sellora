@@ -1,21 +1,56 @@
-# Selryn — AI Revenue Intelligence for B2B Sales
+# Selryn — AI Buyer Intelligence Agent
 
-**Find the revenue your sales team is leaving on the table.**
+**Identify, prioritize, and re-engage high-intent buyers.**
 
-Selryn continuously analyses every opportunity in your pipeline, detects where
-revenue is leaking, prices what each leak is costing, ranks opportunities by
-expected revenue, and tells the rep exactly what to do next.
+Selryn is a vertical AI sales agent for small B2B growth and marketing
+agencies. It discovers companies that match your Ideal Customer Profile,
+researches them on the live web, records every buying signal with its source,
+ranks buyers by an explainable 0–100 score, tells you why now and what to do
+next, and finds dormant leads worth another conversation — without inventing
+anything and without sending anything you have not approved.
 
-The premise: the scarce resource in sales is not email-writing ability, it is
-**attention**. Selryn works out where the next hour of selling time creates the
-most expected revenue — and always shows its reasoning, so a human can disagree
-with it.
+Workflow: **Discover → Research → Identify → Prioritize → Re-engage → Learn.**
 
-It also retains a full outbound stack — prospects, AI-personalized campaigns,
-follow-up sequences, and a drag-and-drop CRM board.
+It keeps the revenue-intelligence layer it grew from — deal follow-ups, leak
+detection, recovery of dormant deals — and a full outbound stack.
 
 Built with **Next.js 15 (App Router) · TypeScript · Tailwind CSS v4 · shadcn/ui ·
-Clerk · Prisma · Supabase Postgres · Resend · OpenAI · Vercel**.
+Clerk · Prisma · Supabase Postgres · Claude API · Resend · Vercel**.
+
+## Buyer Intelligence Agent
+
+| Step | What happens | Where |
+| --- | --- | --- |
+| Discover | Claude plans web searches against your ICP and proposes candidate buyers | `/buyers` → Find buyers |
+| Research | Per-buyer research and weekly monitoring for new signals | `/buyers/[id]`, cron |
+| Identify | Every signal is stored with source URL, quoted passage, event date, retrieval time and an evidence label | Buyer detail |
+| Prioritize | Explainable score across fit, intent, urgency, freshness and evidence reliability, plus one next action | `/buyers` |
+| Re-engage | Dormant, once-engaged deals resurface when something checkable changed; evidence-grounded drafts wait for approval | `/recovery`, buyer detail |
+| Learn | Your feedback proposes bounded weight changes; nothing changes until you apply them | `/agent` |
+
+**Evidence is verified in code, not trusted to the model.** A signal is
+`verified` only if its URL was actually returned by a web search in that run,
+it quotes a supporting passage, and it has a plausible event date. Anything
+else is stored as `inferred`, scored at half weight, never sufficient alone to
+recommend contact, and labelled everywhere. User/CRM/CSV data is `reported`;
+sample data is `demo`.
+
+**Cost controls.** Each workspace has a monthly AI budget (Settings → API
+keys). It is checked before every run and between agent turns; per-run caps
+limit turns, searches and new buyers. Every run is logged on `/agent` with each
+search, tool call, verification decision and its cost.
+
+**Nothing is sent automatically.** Drafts cite their evidence; sending requires
+confirming the exact text, re-checks suppression lists at send time, and
+claims the send atomically so a double click sends once. Opt-outs and
+do-not-contact flags exclude a buyer from recovery and drafting outright.
+
+Without a Claude key the agent is disabled and says so; it never falls back to
+invented buyers. The demo workspace never calls the API.
+
+Code: `lib/buyers/` (pure scorer, next action, evidence guard, learning,
+budget; agent loop, tools and prompts under `agent/`), `app/(app)/buyers/`,
+`app/api/cron/buyers/`. Design notes: `docs/buyer-intelligence-plan.md`.
 
 ## Quick start (zero keys required)
 
@@ -42,6 +77,8 @@ Add keys to `.env` (see `.env.example`) to progressively enable integrations:
 | Key | Enables |
 | --- | --- |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` + `CLERK_SECRET_KEY` | Managed authentication via Clerk (SSO, MFA, user management) — replaces the built-in email/password system |
+| `ANTHROPIC_API_KEY` (+ `ENCRYPTION_KEY` for per-workspace keys) | The Buyer Intelligence Agent: discovery, research, monitoring, drafts (default model `claude-sonnet-5-5`, override with `ANTHROPIC_MODEL`) |
+| `CRON_SECRET` | Scheduled workers, including daily buyer re-ranking and weekly monitoring (`/api/cron/buyers`) |
 | `OPENAI_API_KEY` | GPT-written personalization, campaign emails, follow-ups, insights |
 | `RESEND_API_KEY` (+ `RESEND_FROM_EMAIL`) | Real email delivery |
 | `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` | Real subscription payments via Stripe Checkout — without them, upgrades activate in dev mode (marked "unpaid", no charge) |
@@ -179,19 +216,20 @@ proposal opens and meetings are signals, not bespoke columns — so a future
 Gmail or HubSpot connector only has to write signals, and every downstream
 score, leak and recommendation updates itself.
 
-### What is *not* built
+### What is *not* built (yet)
 
-Per the brief's own warning — do not claim the AI improves itself unless the
-learning system exists — this is Phase 1 only:
-
-- **Nothing learns automatically.** Scoring weights in `lib/revenue/config.ts`
-  are hand-tuned and static. The `Recommendation` ledger records the data an
-  outcome-based learner would need; it does not train anything.
+- **Learning is supervised, not automatic.** Buyer-score weights learn from
+  your feedback only as a proposal you apply on `/agent`, bounded to ×0.6–1.4
+  per signal type. Revenue-layer weights in `lib/revenue/config.ts` remain
+  hand-tuned.
 - **Win-probability baselines are conventional industry figures**, not learned
   from your workspace's history. The UI labels them as estimates.
-- **No live integrations yet.** Signals arrive by CSV, manual entry, or the demo
-  provider. Gmail, CRM sync and website tracking are Phase 2; anything from the
-  demo provider is labelled "demo data" everywhere it appears.
+- **Discovery uses web search only.** Signals come from the Claude web search
+  tool, HubSpot, Gmail, CSV, or manual entry. Dedicated job-board, funding or
+  technographic data providers are not wired in; a provider only has to write
+  `BuyingSignal` rows with `evidenceKind` to plug in.
+- **No contact enrichment.** The agent identifies companies and public events,
+  not personal email addresses.
 
 Design decisions worth knowing:
 

@@ -211,3 +211,67 @@ test("within a rule, the least stale comes first", () => {
   ].sort(compareRecovery);
   assert.equal(sorted[0].opportunityId, "fresher");
 });
+
+// ── New buying signal since the conversation stopped ─────────────────────
+
+const sigAt = (daysAgo: number, over: Partial<{ signalType: string; evidenceKind: string; title: string }> = {}) => ({
+  id: `sig_${daysAgo}_${over.signalType ?? "funding_round"}`,
+  signalType: "funding_round",
+  title: "Raised a Series B",
+  occurredAt: day(daysAgo),
+  evidenceKind: "verified",
+  ...over,
+});
+
+test("a checkable signal after the last contact reopens a dormant engaged deal", () => {
+  const verdict = evaluateRecovery(
+    candidate({ proposalSentAt: null, lastActivityAt: day(90), signals: [sigAt(10)] }),
+    NOW
+  );
+  assert.equal(verdict.eligible, true);
+  assert.equal(verdict.eligible && verdict.reason.rule, "new_signal_since_dormant");
+  assert.ok(verdict.eligible && verdict.reason.evidenceIds.includes("sig_10_funding_round"));
+});
+
+test("an inferred signal never reopens a conversation", () => {
+  const verdict = evaluateRecovery(
+    candidate({ proposalSentAt: null, lastActivityAt: day(90), signals: [sigAt(10, { evidenceKind: "inferred" })] }),
+    NOW
+  );
+  assert.notEqual(verdict.eligible && verdict.reason.rule, "new_signal_since_dormant");
+});
+
+test("signals from before the last contact are old news", () => {
+  const verdict = evaluateRecovery(
+    candidate({ proposalSentAt: null, lastActivityAt: day(90), signals: [sigAt(120)] }),
+    NOW
+  );
+  assert.equal(verdict.eligible, false);
+});
+
+test("exclusions still win over a fresh signal", () => {
+  const verdict = evaluateRecovery(
+    candidate({ exclusions: ["unsubscribed"], lastActivityAt: day(90), signals: [sigAt(5)] }),
+    NOW
+  );
+  assert.equal(verdict.eligible, false);
+});
+
+test("a loss to a competitor reopens only for a new decision-maker", () => {
+  const lost = { stageKey: "LOST", lostReason: "competitor", closedAt: day(100), proposalSentAt: null, lastActivityAt: day(100) };
+  const funding = evaluateRecovery(candidate({ ...lost, signals: [sigAt(10)] }), NOW);
+  assert.equal(funding.eligible, false);
+  const newCmo = evaluateRecovery(
+    candidate({ ...lost, signals: [sigAt(10, { signalType: "marketing_leader_change", title: "New CMO" })] }),
+    NOW
+  );
+  assert.equal(newCmo.eligible && newCmo.reason.rule, "new_signal_since_dormant");
+});
+
+test("a deal quiet for less than the dormancy window is not reopened by a signal", () => {
+  const verdict = evaluateRecovery(
+    candidate({ proposalSentAt: null, lastActivityAt: day(10), signals: [sigAt(2)] }),
+    NOW
+  );
+  assert.equal(verdict.eligible, false);
+});

@@ -13,7 +13,7 @@ import {
   type DemoRequestInput,
   type FieldErrors,
 } from "@/lib/marketing/demo-request";
-import { submitDemoRequest } from "@/app/(marketing)/request-demo/actions";
+import { submitDemoRequest } from "@/app/(marketing)/[locale]/request-demo/actions";
 
 /**
  * The demo request form.
@@ -204,7 +204,7 @@ export function RequestDemoForm() {
 
         <div className="grid gap-1.5">
           <Label htmlFor={`${baseId}-goal`} required>
-            Which deals are slipping, and what have you tried?
+            How do you decide who to contact today, and what is not working?
           </Label>
           <textarea
             id={`${baseId}-goal`}
@@ -215,7 +215,7 @@ export function RequestDemoForm() {
             onBlur={() => validateField("goal")}
             aria-invalid={Boolean(errors.goal)}
             aria-describedby={errors.goal ? `${baseId}-goal-error` : undefined}
-            placeholder="Deals go quiet after the demo and we find out too late."
+            placeholder="We chase every lead equally and miss the ones who are ready."
             className={cn(inputClass, "resize-y leading-relaxed", errors.goal && errorClass)}
           />
           <FieldError id={`${baseId}-goal-error`} message={errors.goal} />

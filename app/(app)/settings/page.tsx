@@ -10,8 +10,15 @@ import {
   ProfileForm,
 } from "@/components/settings/settings-forms";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AgentSettingsForm } from "@/components/buyers/controls";
 import { isClerkEnabled, requireSession } from "@/lib/auth";
-import { billingMode, isStripeEnabled, planOf, resolvePlanId } from "@/lib/billing";
+import {
+  billingMode,
+  isStripeEnabled,
+  planOf,
+  resolvePlanId,
+  subscriptionAmount,
+} from "@/lib/billing";
 import { db } from "@/lib/db";
 
 export const metadata = { title: "Settings" };
@@ -52,8 +59,10 @@ export default async function SettingsPage({
     }),
   ]);
 
-  const [prospects, campaigns, emailsSent, followUpsSent] = await Promise.all([
-    db.prospect.count({ where: { orgId: org.id } }),
+  const [accounts, campaigns, emailsSent, followUpsSent] = await Promise.all([
+    db.account.count({
+      where: { orgId: org.id, isSample: false, opportunities: { none: { stage: "WON" } } },
+    }),
     db.campaign.count({ where: { orgId: org.id } }),
     db.email.count({ where: { orgId: org.id, sentAt: { gte: monthStart } } }),
     db.followUp.count({
@@ -146,6 +155,18 @@ export default async function SettingsPage({
         </TabsContent>
 
         <TabsContent value="api-keys">
+          <section id="agent" className="mb-10 max-w-xl rounded-2xl border border-border/70 bg-card p-6">
+            <h2 className="text-base font-semibold">Buyer intelligence agent</h2>
+            <p className="mt-1 mb-5 text-sm text-muted-foreground">
+              Claude powers research, discovery and drafts. Every run is logged on the Agent page with its cost, and stops before exceeding your budget.
+            </p>
+            <AgentSettingsForm
+              hasKey={Boolean(settings?.anthropicApiKey)}
+              envKey={Boolean(process.env.ANTHROPIC_API_KEY)}
+              budgetCents={settings?.aiMonthlyBudgetCents ?? 2000}
+              monitoring={settings?.agentMonitoring ?? true}
+            />
+          </section>
           <ApiKeysForm
             hasOpenAi={Boolean(settings?.openaiApiKey)}
             hasResend={Boolean(settings?.resendApiKey)}
@@ -161,6 +182,9 @@ export default async function SettingsPage({
               planInterval: org.planInterval,
               planStatus: org.planStatus,
               planRenewsAt: org.planRenewsAt?.toISOString() ?? null,
+              // What Stripe actually bills this subscription, when that can
+              // be read. Null falls back to the published price.
+              billedAmount: await subscriptionAmount(org.stripeSubscriptionId),
               stripeEnabled: isStripeEnabled,
               billingMode: billingMode(),
               simulated: Boolean(org.stripeSubscriptionId?.startsWith("sim_")),
@@ -170,12 +194,12 @@ export default async function SettingsPage({
                   !org.stripeSubscriptionId?.startsWith("sim_")
               ),
               limits: {
-                prospects: unlimitedAsNull(activePlan.limits.prospects),
+                accounts: unlimitedAsNull(activePlan.limits.accounts),
                 campaigns: unlimitedAsNull(activePlan.limits.campaigns),
                 emails: unlimitedAsNull(activePlan.limits.emailsPerMonth),
               },
               usage: {
-                prospects,
+                accounts,
                 campaigns,
                 emailsThisMonth: emailsSent + followUpsSent,
               },
@@ -195,10 +219,35 @@ export default async function SettingsPage({
  *
  * None of them is part of the daily loop, and a rail entry is a claim that
  * something is. They are configuration and reference, so they live in
- * Settings — still one click away, no longer competing with Today.
+ * Settings — still one click away, not competing with the dashboard.
  */
 function WorkspaceTools() {
   const tools = [
+    {
+      href: "/discovery",
+      title: "Add buyers and signals",
+      body: "Import a signal list and check which companies fit your ideal customer.",
+    },
+    {
+      href: "/integrations",
+      title: "Integrations",
+      body: "Where Selryn's data comes from, and what each connection needs.",
+    },
+    {
+      href: "/today",
+      title: "Deal follow-ups",
+      body: "Proposals that went quiet and the follow-up to send. Selryn's earlier focus; still works on your CRM deals.",
+    },
+    {
+      href: "/opportunities",
+      title: "Deals",
+      body: "Each open deal's risk, evidence and history.",
+    },
+    {
+      href: "/outcomes",
+      title: "Outcomes",
+      body: "What was sent, what came back, and what moved.",
+    },
     {
       href: "/icp",
       title: "Ideal customer profile",
@@ -230,7 +279,7 @@ function WorkspaceTools() {
     <section className="rounded-2xl border border-border/70 bg-card p-5">
       <h2 className="text-sm font-semibold">Workspace tools</h2>
       <p className="mt-0.5 text-xs text-muted-foreground">
-        Configuration and reference, kept out of the daily navigation.
+        Configuration and reference, kept out of the main navigation.
       </p>
       <ul className="mt-4 divide-y divide-border/60">
         {tools.map((tool) => (

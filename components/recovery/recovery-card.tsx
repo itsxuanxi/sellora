@@ -27,6 +27,7 @@ export interface RecoveryCardData {
   stage: string;
   lastActivityAt: string | null;
   contact: { id: string; name: string; email: string } | null;
+  accountId?: string;
   reason: {
     rule: RecoveryRule;
     because: string;
@@ -39,6 +40,7 @@ const RULE_LABEL: Record<RecoveryRule, string> = {
   postponement_due: "They asked you to come back",
   proposal_unanswered: "Proposal never answered",
   loss_reason_expired: "Lost for a reason that may have changed",
+  new_signal_since_dormant: "Something changed since you last spoke",
 };
 
 export function RecoveryCard({ item }: { item: RecoveryCardData }) {
@@ -109,6 +111,11 @@ export function RecoveryCard({ item }: { item: RecoveryCardData }) {
           {pending ? <Loader2 className="size-3.5 animate-spin" /> : <Ban className="size-3.5" />}
           Don&rsquo;t suggest this again
         </Button>
+        {item.accountId && (
+          <Button size="sm" variant="ghost" asChild>
+            <Link href={`/buyers/${item.accountId}`}>Buyer signals &amp; evidence</Link>
+          </Button>
+        )}
       </div>
 
       {drafting && (

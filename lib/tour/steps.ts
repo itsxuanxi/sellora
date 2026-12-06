@@ -1,39 +1,25 @@
 /**
  * The guided story, as data.
  *
- * One deal — Cloudmint — from an unanswered proposal to a booked next
- * meeting, told
- * through the real application. Every step points at a real control by its
- * `data-tour` attribute; the components carry the attribute and know nothing
- * else about the tour.
+ * One buyer — Tessellate Robotics — from "a company nobody has contacted" to
+ * an approved draft, told through the real application. Every step points at
+ * a real control by its `data-tour` attribute; the components carry the
+ * attribute and know nothing else about the tour.
  *
- * The copy deliberately does not quote scores, probabilities or amounts.
- * Those are computed by the scoring engine from the seeded evidence, and a
- * tour that hardcoded them would drift the first time a weight changed and
- * then confidently contradict the screen it is pointing at. It names what to
- * look at; the product supplies the numbers.
+ * Every step stays on /dashboard/buyers: choosing a buyer changes `?buyer=`, not the
+ * route, so the whole story is one screen the visitor can look at as a whole.
  *
- * The one figure that is safe to state is the deal value, because that is an
- * input to the engine rather than an output of it.
+ * The copy deliberately does not quote scores or percentages. Those are
+ * computed by the scoring engine from the seeded evidence, and a tour that
+ * hardcoded them would drift the first time a weight changed and then
+ * confidently contradict the screen it is pointing at. It names what to look
+ * at; the product supplies the numbers.
  */
 
-/**
- * The account the story follows, and the anchor its card carries on Today.
- *
- * The tour used to anchor its first step on whichever card happened to be
- * first ("follow-up-1") and tell the visitor to "open the deal at the top".
- * That worked while Today ranked by expected revenue and the sample seed made
- * this deal the largest — a comment in lib/sample-data.ts still says so. Today
- * now ranks by what is overdue, which puts a different deal first, so the
- * tour sent the visitor into one deal and then narrated another one's
- * proposal opens, stakeholder and security-page view. Every step after the
- * first was about a deal they were not looking at.
- *
- * Anchoring on the account by name cannot drift with the ranking.
- */
-export const TOUR_ACCOUNT = "Cloudmint";
+/** The company the story follows; its row carries the first anchor. */
+export const TOUR_ACCOUNT = "Tessellate Robotics";
 
-/** `data-tour` value the card for TOUR_ACCOUNT carries. */
+/** `data-tour` value the row for TOUR_ACCOUNT carries. */
 export const TOUR_CARD_ANCHOR = "tour-deal";
 
 export interface TourStep {
@@ -42,8 +28,8 @@ export interface TourStep {
   route: string;
   /** `data-tour` value of the element to highlight. */
   target: string;
-  /** DETECT | DECIDE | ACT | LEARN — the phase this step belongs to. */
-  phase: "Detect" | "Decide" | "Act" | "Learn";
+  /** DISCOVER | PRIORITISE | ACT | LEARN — the phase this step belongs to. */
+  phase: "Discover" | "Prioritise" | "Act" | "Learn";
   title: string;
   body: string;
   /** What the visitor is asked to do. */
@@ -59,91 +45,80 @@ export interface TourStep {
 export const TOUR_STEPS: TourStep[] = [
   {
     id: "find",
-    route: "/dashboard",
+    route: "/dashboard/buyers",
     target: TOUR_CARD_ANCHOR,
-    phase: "Detect",
-    title: "Deals that are waiting on you",
-    body: `Each card states the reason, the records behind it and how old they are. The order comes from how overdue each one is — not from a win rate Selryn guessed. We will follow ${TOUR_ACCOUNT}, where a proposal went out and nothing came back.`,
-    instruction: `Open the ${TOUR_ACCOUNT} card.`,
+    phase: "Discover",
+    title: "Companies, ranked by evidence",
+    body: `Every row shows an intent band, how well the company fits your ideal customer and how sure Selryn is. The order is a sort over what is printed on the rows — no hidden weighting, and deal size plays no part. We will follow ${TOUR_ACCOUNT}: new funding and a hiring push, and nobody has contacted them yet.`,
+    instruction: `Open ${TOUR_ACCOUNT}.`,
     advance: "click",
     placement: "bottom",
   },
   {
-    id: "signals",
-    route: "/opportunities/",
+    id: "evidence",
+    route: "/dashboard/buyers",
     target: "signal-timeline",
-    phase: "Detect",
-    title: "See what changed",
-    body: "The demo, the proposal, the two opens, the VP Finance joining the evaluation, the security page view — and then nothing. Every row here is a record with a date on it; Selryn reads them together rather than one at a time.",
-    instruction: "Look at the signals on this deal, then continue.",
+    phase: "Prioritise",
+    title: "Read the proof first",
+    body: "Each signal has a date, a source and a label. A fact is a dated record from a named source. An estimate is something Selryn worked out, or that has no named source. Everything here is sample data, and says so.",
+    instruction: "Look at the signals, then continue.",
     advance: "read",
-    placement: "bottom",
+    placement: "top",
   },
   {
-    id: "risk",
-    route: "/opportunities/",
+    id: "score",
+    route: "/dashboard/buyers",
     target: "score-summary",
-    phase: "Decide",
-    title: "Turn activity into a decision",
-    body: "Customer fit, engagement and buying signals each contribute points, and every line says which rule fired, including the ones that found nothing. The silence after a proposal that was opened twice is why this deal is on today's list.",
-    instruction: "Read why the score is what it is, then continue.",
+    phase: "Prioritise",
+    title: "A score you can take apart",
+    body: "The number is the sum of dated signals, each weighted and faded as it ages — the breakdown below the evidence shows every line. It ranks where to look first. It is not a probability of purchase.",
+    instruction: "Read how the score is built, then continue.",
     advance: "read",
     placement: "bottom",
   },
   {
-    id: "recommendation",
-    route: "/opportunities/",
+    id: "next",
+    route: "/dashboard/buyers",
     target: "next-action",
-    phase: "Decide",
-    title: "Know what to do next",
-    body: "One action, chosen from the stage, the silence and the signals — with the evidence that led to it and how confident Selryn is. Maya viewed the security page after joining the evaluation, and nobody has followed up.",
-    instruction: "Read the recommendation and its evidence, then continue.",
+    phase: "Prioritise",
+    title: "Who, why, and when",
+    body: "The suggested contact comes from the buyer titles you listed, never a guess; if no contact is on record, Selryn says so rather than inventing one. Timing follows how fresh the evidence is, and low-intent companies are told to wait.",
+    instruction: "Read the recommendation, then continue.",
     advance: "read",
-    placement: "bottom",
+    placement: "top",
   },
   {
     id: "draft",
-    route: "/opportunities/",
-    target: "action-console",
+    route: "/dashboard/buyers",
+    target: "prepared-draft",
     phase: "Act",
-    title: "Keep the human in control",
-    body: "Selryn recommends; a person decides. It will write the action from the evidence above, and nothing customer-facing leaves without your approval — in this sandbox nothing leaves at all, whatever you click.",
-    instruction: "Click “Draft follow-up”.",
-    advance: "click",
+    title: "The draft is already written",
+    body: "Selryn scored the company, checked what was missing and drafted from the signals above before you opened it. It drafts; it does not send.",
+    instruction: "Open the preview if you like, then continue.",
+    advance: "read",
     placement: "top",
   },
   {
     id: "approve",
-    route: "/opportunities/",
+    route: "/dashboard/buyers",
     target: "approve-send",
     phase: "Act",
     title: "Review, edit, then approve",
-    body: "Edit it freely — Selryn stores its draft alongside what you actually sent, so whether a human changed it is measured rather than assumed. The recommendation, your edits, your approval and the destination are all recorded together.",
-    instruction: "Change anything you like, then approve it.",
+    body: "Nothing leaves without this click, and in this sandbox nothing leaves at all, whatever you press. In a real workspace the approval, your edits and the destination are all recorded.",
+    instruction: "Approve it — or preview and edit first.",
     advance: "click",
     placement: "top",
   },
   {
-    id: "response",
-    route: "/opportunities/",
-    target: "loop-controls",
+    id: "learn",
+    route: "/dashboard/buyers",
+    target: "action-console",
     phase: "Learn",
-    title: "See what happened next",
-    body: "Maya replied: “Wednesday works. Please include our security lead and procurement manager.” Recording that reply is not bookkeeping — it becomes evidence the scoring engine reads, so the deal stops looking silent.",
-    instruction: "Click “Log response”, choose Replied, and save.",
-    advance: "click",
-    placement: "top",
-  },
-  {
-    id: "outcome",
-    route: "/opportunities/",
-    target: "score-summary",
-    phase: "Learn",
-    title: "See what moved, and what did not",
-    body: "The reply re-scored the deal: the risk cleared, and the estimated likelihood rose with it. Move the stage forward and the figures move again — because the evidence changed, not because a demo said so. The deal has advanced one stage. It has not been won, and no revenue has been booked.",
-    instruction: "That is the loop, closed.",
+    title: "Tell Selryn what happened",
+    body: "Relevant, meeting booked, qualified, won. Selryn records your feedback against the signals that led here. It does not retrain the score from it yet, and says so rather than implying it does.",
+    instruction: "That is the loop. Continue to finish.",
     advance: "read",
-    placement: "bottom",
+    placement: "top",
   },
 ];
 

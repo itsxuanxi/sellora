@@ -4,3 +4,4 @@ node_modules/
 .vercel
 *.tsbuildinfo
 prisma/dev.db*
+!.env.example

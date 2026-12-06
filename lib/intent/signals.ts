@@ -58,7 +58,7 @@ export async function upsertSignal(
       ? "mock"
       : input.sourceKey === "csv_import"
         ? "csv"
-        : input.sourceKey.startsWith("hubspot")
+        : input.sourceKey.startsWith("hubspot") || input.sourceKey.startsWith("gmail")
           ? "api"
           : "manual"
   );
@@ -103,6 +103,10 @@ export async function upsertSignal(
       confidenceScore:
         input.confidenceScore ?? CONFIDENCE_SCORE[input.confidence ?? "medium"] ?? 60,
       importanceScore: signalImportance(input.signalType),
+      // Mock-provider rows are demonstration data and say so everywhere;
+      // everything else that arrives here was supplied by a person or a
+      // connected system.
+      evidenceKind: input.sourceKey.startsWith("mock") ? "demo" : "reported",
       contactId: input.contactId ?? null,
       opportunityId: input.opportunityId ?? null,
       normalizedProperties: input.normalizedProperties
@@ -131,10 +135,15 @@ export async function expireStaleSignals(orgId: string) {
  * updates the Account's denormalized cache fields for fast list sorting.
  */
 export async function rescoreAccount(session: SessionContext, accountId: string) {
-  await expireStaleSignals(session.orgId);
+  return rescoreAccountForOrg(session.orgId, accountId);
+}
+
+/** The same rescore for callers with no signed-in user, such as a mailbox sync. */
+export async function rescoreAccountForOrg(orgId: string, accountId: string) {
+  await expireStaleSignals(orgId);
 
   const signals = await db.buyingSignal.findMany({
-    where: { orgId: session.orgId, accountId, expired: false },
+    where: { orgId, accountId, expired: false },
     orderBy: { occurredAt: "desc" },
   });
 
@@ -150,7 +159,7 @@ export async function rescoreAccount(session: SessionContext, accountId: string)
 
   const snapshot = await db.intentScoreSnapshot.create({
     data: {
-      orgId: session.orgId,
+      orgId: orgId,
       accountId,
       score: result.score,
       confidence: result.confidence,

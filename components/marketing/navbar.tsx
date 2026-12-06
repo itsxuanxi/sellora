@@ -1,9 +1,10 @@
-import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { Logo } from "@/components/logo";
+import { Link } from "@/lib/i18n/navigation";
 import { NavShell } from "@/components/marketing/nav-shell";
 import { MobileNavMenu } from "@/components/marketing/home/mobile-nav-menu";
 import { NavDemoCta } from "@/components/marketing/demo-cta";
-import { getAuthState, isClerkEnabled } from "@/lib/auth";
+import { getAuthState } from "@/lib/auth";
 
 /**
  * Destinations on the left, calls to action on the right.
@@ -12,28 +13,24 @@ import { getAuthState, isClerkEnabled } from "@/lib/auth";
  * apart. It is an action, so it lives with the other actions.
  */
 const LINKS = [
-  // Every entry is an anchor that exists on the page. A nav padded out with
-  // Docs / Careers / Blog looks like a bigger company right up until a visitor
-  // clicks one, which is the moment the whole page stops being credible.
-  { href: "/#product", label: "Product" },
-  { href: "/#how-it-works", label: "How it works" },
-  { href: "/#pricing", label: "Pricing" },
-];
+  { key: "product", href: "/product" },
+  { key: "howItWorks", href: "/how-it-works" },
+  { key: "pricing", href: "/pricing" },
+] as const;
 
-/**
- * The mobile sheet has no CTA buttons of its own, so both actions become list
- * entries there. Desktop must not repeat them: it renders them as buttons.
- */
+/** The mobile sheet has no text buttons of its own, so both become entries. */
 const MOBILE_LINKS = [
   ...LINKS,
-  { href: "/demo", label: "Try the demo" },
-  { href: "/request-demo", label: "Book a demo" },
-];
+  { key: "bookDemo", href: "/request-demo" },
+  { key: "tryDemo", href: "/demo" },
+] as const;
 
 export async function MarketingNavbar() {
   const { signedIn } = await getAuthState();
+  const t = await getTranslations("nav");
+  // Signed out, the app asks for sign-in on the way to the dashboard.
   const appHref = signedIn ? "/dashboard" : "/sign-in";
-  void isClerkEnabled;
+  const primary = { href: "/dashboard", label: t("dashboard") };
 
   return (
     <NavShell>
@@ -46,26 +43,32 @@ export async function MarketingNavbar() {
             href={link.href}
             className="rounded text-sm text-[var(--mkt-ink)] transition-colors hover:text-[var(--mkt-brand-deep)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mkt-brand)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--mkt-page)]"
           >
-            {link.label}
+            {t(link.key)}
           </Link>
         ))}
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3">
-        <Link
-          href={appHref}
-          className="hidden rounded px-2 py-1 text-sm text-[var(--mkt-muted)] transition-colors hover:text-[var(--mkt-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mkt-brand)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mkt-page)] sm:block"
-        >
-          {signedIn ? "Dashboard" : "Sign in"}
-        </Link>
+        <NavDemoCta />
         <Link
           href="/demo"
+          prefetch={false}
           className="hidden rounded px-2 py-1 text-sm text-[var(--mkt-muted)] transition-colors hover:text-[var(--mkt-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mkt-brand)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mkt-page)] md:block"
         >
-          Try the demo
+          {t("tryDemo")}
         </Link>
-        <NavDemoCta />
-        <MobileNavMenu links={MOBILE_LINKS} appHref={appHref} signedIn={signedIn} />
+        <Link
+          href={primary.href}
+          className="inline-flex h-9 shrink-0 items-center rounded-full bg-[var(--mkt-ink)] px-4 text-sm font-medium text-[var(--mkt-page)] transition-colors hover:bg-[var(--mkt-brand-deep)] active:bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mkt-brand)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mkt-page)]"
+        >
+          {primary.label}
+        </Link>
+        <MobileNavMenu
+          links={MOBILE_LINKS}
+          appHref={appHref}
+          signedIn={signedIn}
+          primary={primary}
+        />
       </div>
     </NavShell>
   );

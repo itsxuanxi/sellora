@@ -1,37 +1,60 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import dynamic from "next/dynamic";
+import { Link, usePathname } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
 
+const DemoModal = dynamic(() => import("@/components/marketing/demo-modal"), { ssr: false });
+
 /**
- * The nav's "Book a demo" button.
+ * The nav's "Book a demo" link.
  *
- * A client component only so it can read the pathname: on /request-demo the
- * button that would take you there is the one you already used, and leaving it
- * looking like an untaken action makes the nav disagree with the page. It
- * stays a link rather than becoming inert text, so a visitor who has scrolled
- * into the page still has a way back to the top of the form.
+ * It was the bar's only filled button, which made booking a call the primary
+ * action for a product whose free plan needs no card and no call. A visitor
+ * ready to try it had to find the pricing section to do so. It is a text
+ * link now, beside the other secondary actions, and the filled button is
+ * "Start free".
+ *
+ * Still a client component so it can read the pathname: on /request-demo the
+ * link that would take you there is the one you already used, and leaving it
+ * looking untaken makes the nav disagree with the page. It stays a link
+ * rather than becoming inert text, so a visitor who has scrolled into the
+ * page still has a way back to the top of the form.
  */
 export function NavDemoCta({ className }: { className?: string }) {
+  const t = useTranslations("nav");
   const pathname = usePathname();
   const active = pathname === "/request-demo";
+  const [open, setOpen] = useState(false);
+  // A link followed from inside the form closes the modal behind it.
+  useEffect(() => setOpen(false), [pathname]);
+
+  /** A plain click books in place; new-tab clicks and no-script keep the link. */
+  function openModal(e: React.MouseEvent) {
+    if (active || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    setOpen(true);
+  }
 
   return (
+    <>
     <Link
       href="/request-demo"
+      onClick={openModal}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "inline-flex h-9 items-center rounded-full px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mkt-brand)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mkt-page)]",
+        "hidden rounded px-2 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mkt-brand)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mkt-page)] md:block",
         active
-          ? // Emphasised in the brand purple rather than the default ink, so
-            // it reads as "you are here" without going grey and looking broken.
-            "bg-[var(--mkt-brand)] text-white hover:bg-[var(--mkt-brand-deep)]"
-          : "bg-[var(--mkt-ink)] text-[var(--mkt-page)] hover:bg-[var(--mkt-brand-deep)] active:bg-black",
+          ? "text-[var(--mkt-brand-deep)]"
+          : "text-[var(--mkt-muted)] hover:text-[var(--mkt-ink)]",
         className
       )}
     >
-      Book a demo
+      {t("bookDemo")}
     </Link>
+    {open && <DemoModal title={t("bookDemo")} onClose={() => setOpen(false)} />}
+    </>
   );
 }

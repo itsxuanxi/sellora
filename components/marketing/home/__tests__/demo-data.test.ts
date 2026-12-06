@@ -1,267 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import {
   INTEGRATION_CATALOG,
   TRUST_POINTS,
-  HERO_SCENARIOS,
-  HERO_STAGE_DURATION_MS,
-  HERO_STAGE_TAIL_MS,
-  scenarioDelays,
-  scenarioStatus,
-  stepDelays,
 } from "@/components/marketing/home/demo-data";
-import { sequenceDuration } from "@/components/marketing/home/use-demo-sequence";
-import {
-  DEMO_EVIDENCE,
-  DEMO_PIPELINE,
-} from "@/components/marketing/home/product-demo-data";
+import { rankedSampleBuyers, sampleRun } from "@/components/marketing/home/agent-run";
+import { CAPABILITIES } from "@/components/marketing/home/capabilities-data";
+import { overviewSteps } from "@/lib/intent/overview";
+import { STAGES, STEPS, buildTicks, lineCounts, shown, stageEnd } from "@/components/marketing/home/run-timeline";
+import { classifyEvidence } from "@/lib/intent/presentation";
 
-// The demo is marketing copy that makes arithmetic claims on screen. These
-// guard the claims, not the styling.
-
-test("no hero panel turns an outcome into revenue", () => {
-  // A stage move is not money, and Selryn cannot measure how much of an
-  // outcome it caused. The separate outcome panel is gone — the hero is
-  // three capsules now, Who / Why / Next — and its one irreplaceable
-  // sentence moved into the last capsule's closing, so the guard moved with
-  // it rather than being deleted along with the panel.
-  const outcome = HERO_SCENARIOS.find((s) => s.id === "next")!;
-
-  for (const step of outcome.steps) {
-    const payload = JSON.stringify(step.payload);
-    assert.ok(
-      !payload.includes('"prefix":"$"'),
-      `the outcome panel still prints money: ${payload}`
-    );
-  }
-
-  // And it says in words that nothing was won.
-  const prose = [
-    outcome.closing,
-    ...outcome.steps.map((x) => `${x.status} ${JSON.stringify(x.payload)}`),
-    ...outcome.rail.fields.map((f) => `${f.key} ${f.value}`),
-  ]
-    .join(" ")
-    .toLowerCase();
-  assert.ok(/not won|still open/.test(prose), "the outcome panel never says the deal is still open");
-});
-
-test("every hero step has a readable beat", () => {
-  for (const scenario of HERO_SCENARIOS) {
-    for (const step of scenario.steps) {
-      assert.ok(
-        step.delay >= 500 && step.delay <= 1200,
-        `${scenario.id}/${step.id} delay ${step.delay}ms is outside the 500–1200ms band`
-      );
-    }
-  }
-});
-
-test("every hero scenario finishes inside the shared dwell", () => {
-  // All four tabs hold for the same period, so the progress line means the
-  // same thing on each. That only stays honest if no scenario's steps overrun
-  // it: otherwise a tab advances mid-sentence and the reader never sees the
-  // result. This is the assertion a fixed dwell would otherwise let slip.
-  for (const scenario of HERO_SCENARIOS) {
-    const stepTime = scenarioDelays(scenario).reduce((a, b) => a + b, 0);
-    assert.ok(
-      stepTime + HERO_STAGE_TAIL_MS <= HERO_STAGE_DURATION_MS,
-      `${scenario.id} needs ${stepTime}ms of steps, leaving under ${HERO_STAGE_TAIL_MS}ms to read the result inside the ${HERO_STAGE_DURATION_MS}ms dwell`
-    );
-  }
-});
-
-test("the shared dwell is long enough to read but short enough to cycle", () => {
-  assert.ok(HERO_STAGE_DURATION_MS >= 5000 && HERO_STAGE_DURATION_MS <= 10_000);
-});
-
-test("the interactive demo's deals carry a reason and records to back it", () => {
-  // Screen 2's scripted scenarios are gone; this is what replaced them, and
-  // a card with no evidence behind it would be the thing the product spends
-  // every screen arguing against.
-  for (const deal of DEMO_PIPELINE) {
-    assert.ok(deal.because.length > 0, `${deal.accountName} states no reason`);
-    const records = DEMO_EVIDENCE[deal.opportunityId] ?? [];
-    assert.ok(records.length >= 2, `${deal.accountName} has ${records.length} records`);
-    assert.ok(
-      records.some((r) => r.basis === "observed"),
-      `${deal.accountName} rests entirely on inference`
-    );
-  }
-});
-
-test("the demo's draft is addressed to the deal it belongs to", () => {
-  // A draft that named the wrong company would be the single most damaging
-  // detail a visitor could notice on this page.
-  for (const deal of DEMO_PIPELINE) {
-    assert.ok(deal.draft.subject.length > 0);
-    assert.ok(deal.draft.body.includes(deal.contactName.split(" ")[0]));
-  }
-});
-
-test("signal detection shows four distinct signals, not one", () => {
-  // A monitor with a single row reads as an illustration. The panel's job is
-  // to look like a product with real evidence in it.
-  const detection = HERO_SCENARIOS.find((s) => s.id === "why")!;
-  const signals = detection.steps.filter((s) => s.action === "signal");
-  assert.ok(signals.length >= 4, `only ${signals.length} signals on the detection panel`);
-
-  const labels = new Set(signals.map((s) => (s.action === "signal" ? s.payload.label : "")));
-  assert.equal(labels.size, signals.length, "duplicate signal labels");
-});
-
-test("the recommendation panel keeps a human in the loop", () => {
-  const action = HERO_SCENARIOS.find((s) => s.id === "next")!;
-  const approvals = action.steps.filter((s) => s.action === "approve");
-  assert.ok(approvals.length >= 2, "no awaiting-then-approved beat");
-
-  const states = approvals.map((s) => (s.action === "approve" ? s.payload.state : ""));
-  assert.deepEqual(states, ["awaiting", "approved"]);
-});
-
-test("hero scenarios cover the full loop across the set", () => {
-  const kinds = new Set(HERO_SCENARIOS.flatMap((s) => s.steps.map((x) => x.action)));
-  // "rank" is no longer among them. The hero's ranking panel was a scripted
-  // version of what the interactive demo below now does with the product's
-  // own `rankFollowUps`, so the page was demonstrating its prioritisation
-  // twice — once for real and once as an animation. The script went.
-  // Three capsules now, so the set covers Who / Why / Next rather than the
-  // whole loop end to end. "execute", "response" and "outcome" belonged to
-  // the separate outcome panel; what replaced that promise is the closing
-  // line asserted above, not another animation of it.
-  for (const required of ["signal", "analyze", "score", "recommend", "approve"]) {
-    assert.ok(kinds.has(required as never), `no step anywhere demonstrates "${required}"`);
-  }
-});
-
-test("every rail row resolves on a step the scenario actually has", () => {
-  // `after` is an index into the step list. One off the end and the row never
-  // resolves, which shows up as a permanently dashed placeholder in the panel
-  // rather than as an error anywhere.
-  for (const scenario of HERO_SCENARIOS) {
-    for (const field of scenario.rail.fields) {
-      assert.ok(
-        field.after >= 0 && field.after <= scenario.steps.length,
-        `${scenario.id}/${field.key} resolves after step ${field.after} of ${scenario.steps.length}`
-      );
-    }
-    assert.ok(
-      scenario.rail.meter.after <= scenario.steps.length,
-      `${scenario.id} meter never fills`
-    );
-    assert.ok(
-      scenario.rail.meter.value >= 0 && scenario.rail.meter.value <= 100,
-      `${scenario.id} meter is not a percentage`
-    );
-  }
-});
-
-test("a rail opens with something already in it", () => {
-  // A rail whose every row starts blank reads as a loading skeleton, which is
-  // the opposite of the impression the record column exists to give.
-  for (const scenario of HERO_SCENARIOS) {
-    const atRest = scenario.rail.fields.filter((f) => f.after === 0);
-    assert.ok(
-      atRest.length >= 1,
-      `${scenario.id}'s rail is entirely empty before the first step lands`
-    );
-  }
-});
-
-test("rail rows are distinct machine field names", () => {
-  for (const scenario of HERO_SCENARIOS) {
-    const keys = scenario.rail.fields.map((f) => f.key);
-    assert.equal(new Set(keys).size, keys.length, `${scenario.id} repeats a rail key`);
-    for (const key of keys) {
-      assert.match(
-        key,
-        /^[a-z][a-z0-9_]*$/,
-        `${scenario.id}/${key} is not a field name the product would store`
-      );
-    }
-  }
-});
-
-test("the rail never restates the header it sits beside", () => {
-  // Account, owner, stage and deal value are already on screen a centimetre
-  // away. Repeating them is how a record rail turns into a caption.
-  for (const scenario of HERO_SCENARIOS) {
-    const header = [
-      scenario.subject.company,
-      scenario.subject.owner,
-      scenario.subject.stage,
-    ]
-      .filter(Boolean)
-      .map((v) => String(v).toLowerCase());
-
-    for (const field of scenario.rail.fields) {
-      assert.ok(
-        !header.includes(field.value.toLowerCase()),
-        `${scenario.id}/${field.key} repeats the header value "${field.value}"`
-      );
-    }
-  }
-});
-
-test("no hero meter is a forecast dressed as a measurement", () => {
-  // Every meter on this page has to count something a reader can check
-  // against the rail printed beside it. A win probability could not be
-  // checked against anything, which is why none of them is one any more.
-  for (const scenario of HERO_SCENARIOS) {
-    assert.ok(
-      !/probability|expected revenue|protected|intent score/i.test(
-        `${scenario.rail.meter.label} ${scenario.rail.meter.note}`
-      ),
-      `${scenario.id}'s meter is forecasting: ${scenario.rail.meter.label}`
-    );
-  }
-  const outcome = HERO_SCENARIOS.find((s) => s.id === "next")!;
-  assert.ok(
-    !/probability|expected revenue|protected/i.test(
-      `${outcome.rail.meter.label} ${outcome.rail.meter.note}`
-    ),
-    "the outcome meter is back to forecasting"
-  );
-});
-
-test("nothing claims Selryn reads what is inside an email", () => {
-  // The positioning says Selryn works from real email history, and it does —
-  // subject, direction and timestamp, which is what a CRM exposes. It never
-  // sees a message body: HubSpot's engagement sync requests
-  // hs_email_subject, hs_email_direction and hs_timestamp and nothing else,
-  // and no inbox connector exists. So "reads your email" has a boundary, and
-  // the boundary is the difference between finding a deal that went quiet
-  // (which it does) and finding a question inside a message (which it
-  // cannot). Marketing copy drifts toward the second claim because it sounds
-  // better.
-  const everything = [
-    ...HERO_SCENARIOS.flatMap((s) => [
-      s.panelLabel,
-      s.closing,
-      ...s.steps.map((x) => `${x.status} ${JSON.stringify(x.payload)}`),
-    ]),
-    ...DEMO_PIPELINE.flatMap((d) => [
-      d.headline,
-      d.because,
-      d.action,
-      d.draft.subject,
-      d.draft.body,
-    ]),
-  ]
-    .join(" ")
-    .toLowerCase();
-
-  for (const banned of [
-    "reads your emails",
-    "reads their emails",
-    "email content",
-    "message body",
-    "understands the conversation",
-    "reads the conversation",
-  ]) {
-    assert.ok(!everything.includes(banned), `demo copy claims to read email content: "${banned}"`);
-  }
-});
+// The homepage makes claims about the product. These guard the claims, not the
+// styling: what is connected, what is sample data, and what a score means.
 
 test("the integration catalog names each connector once", () => {
   const keys = INTEGRATION_CATALOG.map((i) => i.key);
@@ -295,9 +47,17 @@ test("the catalog records whether code exists, not whether it is switched on", (
   }
 });
 
+test("no live buyer-data feed is claimed that does not exist", () => {
+  // Job-board, funding and technographic feeds are not connected. The sources
+  // section says so in words; the catalog must not contradict it by listing one.
+  const names = INTEGRATION_CATALOG.map((i) => i.name.toLowerCase()).join(" ");
+  for (const feed of ["linkedin", "crunchbase", "zoominfo", "apollo", "bombora", "g2", "builtwith"]) {
+    assert.ok(!names.includes(feed), `the catalog lists ${feed} but no such feed exists`);
+  }
+});
+
 test("no marketing copy claims single sign-on", () => {
-  // It was listed for months as a planned trust point. There is no SAML or SSO
-  // code anywhere in the repository, and the tier it propped up is gone.
+  // There is no SAML or SSO code anywhere in the repository.
   const copy = [
     ...TRUST_POINTS.map((t) => t.text),
     ...INTEGRATION_CATALOG.map((i) => i.name),
@@ -321,68 +81,166 @@ test("a trust point is stated once, with a status", () => {
   }
 });
 
-test("nothing claims a recommendation caused a win", () => {
-  const prose = [
-    ...HERO_SCENARIOS.flatMap((s) => [s.closing, ...s.steps.map((x) => JSON.stringify(x.payload))]),
-    ...DEMO_PIPELINE.map((d) => `${d.headline} ${d.because}`),
-  ].join(" ").toLowerCase();
+// ── The homepage's product surface ────────────────────────────────────────
 
-  for (const banned of ["caused", "guaranteed", "proven to", "increases revenue by"]) {
-    assert.ok(!prose.includes(banned), `demo copy makes a causal claim: "${banned}"`);
+const HOME = path.join(process.cwd(), "components/marketing/home");
+const read = (f: string) => readFileSync(path.join(HOME, f), "utf8");
+
+test("the hero's product window says it is sample data, inside the window", () => {
+  assert.match(read("replay-parts.tsx"), /Sample data · simulated replay/);
+  for (const view of ["agent-stage.tsx", "agent-log.tsx"] as const) assert.match(read(view), /<SampleBadge \/>/);
+});
+
+test("the preview is ranked by the real engine, highest score first", () => {
+  const ranked = rankedSampleBuyers(new Date());
+  for (let i = 1; i < ranked.length; i++) {
+    assert.ok(ranked[i - 1].score >= ranked[i].score, "preview is not sorted by score");
   }
 });
 
-test("no marketing surface resurrects the vocabulary the product dropped", () => {
-  // These phrases all shipped on the homepage while the application had
-  // already stopped making the claims behind them: ranking by expected
-  // revenue, a two-figure win probability, and revenue "protected" by a
-  // reply. Marketing copy drifts back toward whatever sounds most impressive,
-  // so the guard lives in the test suite rather than in a review habit.
-  const everything = [
-    ...HERO_SCENARIOS.flatMap((s) => [
-      s.panelLabel,
-      s.tabLabel,
-      s.closing,
-      s.rail.label,
-      s.rail.meter.label,
-      s.rail.meter.note,
-      ...s.rail.fields.map((f) => `${f.key} ${f.value}`),
-      ...s.steps.map((x) => `${x.status} ${JSON.stringify(x.payload)}`),
-    ]),
-    ...DEMO_PIPELINE.flatMap((d) => [
-      d.headline,
-      d.because,
-      d.action,
-      d.draft.subject,
-      d.draft.body,
-      d.staleness ?? "",
-    ]),
-    ...Object.values(DEMO_EVIDENCE).flat().map((r) => `${r.label} ${r.source}`),
-    // The status line above each panel is computed, not stored, which is how
-    // "Ranked by expected revenue" survived the first pass of this guard.
-    ...HERO_SCENARIOS.map((s) => scenarioStatus(s).label),
+test("the sample set shows the whole range, not only wins", () => {
+  const bands = new Set(rankedSampleBuyers(new Date()).map((b) => b.band));
+  assert.ok(bands.has("high") && bands.has("low"), "sample buyers are all one band");
+});
+
+test("the sample set contains an inference, so the distinction is demonstrable", () => {
+  const inferred = rankedSampleBuyers(new Date())
+    .flatMap((b) => b.signals)
+    .some(
+      (s) =>
+        classifyEvidence({ signalType: s.type, sourceKind: "mock", sourceUrl: s.url }).basis ===
+        "inferred"
+    );
+  assert.ok(inferred, "no sample signal is an inference");
+});
+
+test("homepage copy never presents a score as a purchase probability", () => {
+  const copy = [
+    "hero.tsx",
+    "agent-run.ts",
+    "agent-stage.tsx",
+    "agent-log.tsx",
+    "agent-views.tsx",
+    "run-timeline.ts",
+    "home-paths.tsx",
+    "capabilities.tsx",
+    "capabilities-data.ts",
+    "how-it-works.tsx",
+    "pricing.tsx",
   ]
+    .map(read)
     .join(" ")
     .toLowerCase();
 
   for (const banned of [
-    // No 0-100 score anywhere on this page. The deal screens stopped
-    // presenting one because it is a stage baseline times hand-tuned
-    // weights with no calibration behind it, and a visitor who has never
-    // seen the product has even less basis to judge one.
-    "intent score",
-    "lead score",
-    "priority score",
+    "guaranteed",
+    "will buy",
+    "will close",
+    "likelihood to buy",
+    "chance of buying",
     "win probability",
+    "predicts",
     "protected revenue",
-    "revenue protected",
     "revenue recovered",
-    "revenue at risk",
-    "revenue leak",
-    "next best action",
-    "probability of closing",
-    "expected value first",
   ]) {
-    assert.ok(!everything.includes(banned), `marketing copy says "${banned}" again`);
+    assert.ok(!copy.includes(banned), `homepage copy says "${banned}"`);
   }
+  // The one place "probability" may appear is the disclaimer that denies it.
+  for (const m of copy.matchAll(/probability/g)) {
+    const around = copy.slice(Math.max(0, m.index! - 40), m.index! + 20);
+    assert.match(around, /(not|never) a probability/, `"probability" appears without a denial: …${around}…`);
+  }
+});
+
+test("every public page carries the same positioning", () => {
+  const hero = read("hero.tsx").replace(/\s+/g, " ");
+  assert.match(hero, /Know exactly who to contact first\./);
+  assert.match(hero, /Identify high-intent buyers, understand why they matter now, and know what to do next\./);
+  assert.match(hero, /Who to contact\. Why now\. What to do next\./);
+  assert.match(hero, /for small growth agencies selling to B2B SaaS/);
+  const copy = ["hero.tsx", "home-paths.tsx", "capabilities.tsx", "how-it-works.tsx"].map(read).join(" ").toLowerCase();
+  for (const dropped of ["what to say first", "proposals that went quiet", "went quiet"]) {
+    assert.ok(!copy.includes(dropped), `the site still says "${dropped}"`);
+  }
+});
+
+test("the product page covers three capabilities, one per stage", () => {
+  assert.deepEqual(
+    CAPABILITIES.map((c) => [c.name, c.stage]),
+    [
+      ["AI Buyer Prioritization", "who"],
+      ["Buyer Intent Intelligence", "why"],
+      ["AI Sales Recommendations", "what"],
+    ]
+  );
+});
+
+test("nothing on the homepage claims the product sends on its own", () => {
+  const copy = ["hero.tsx", "agent-stage.tsx", "agent-log.tsx", "agent-views.tsx", "home-paths.tsx", "capabilities.tsx", "how-it-works.tsx"].map(read).join(" ").toLowerCase();
+  for (const banned of ["auto-send", "autopilot", "sends for you", "automatically send"]) {
+    assert.ok(!copy.includes(banned), `homepage says "${banned}"`);
+  }
+});
+
+// ── The replay ────────────────────────────────────────────────────────────
+
+test("the replay runs the eight workflow steps in order, across the three stages", () => {
+  assert.deepEqual(
+    STEPS.map((s) => s.label),
+    [
+      "Connecting prospect data...",
+      "Analyzing buyer profiles...",
+      "Detecting buyer intent signals...",
+      "Verifying supporting evidence...",
+      "Calculating intent and confidence scores...",
+      "Ranking high-priority buyers...",
+      "Explaining why now...",
+      "Generating personalized recommendations...",
+    ]
+  );
+  const order = STEPS.map((s) => STAGES.findIndex((x) => x.id === s.stage));
+  assert.deepEqual(order, [...order].sort((a, b) => a - b), "stages are not contiguous");
+});
+
+test("the workspace replay names the same eight steps as the public one", () => {
+  assert.deepEqual(overviewSteps([]).map((s) => s.label), STEPS.map((s) => s.label));
+});
+
+test("results appear one line at a time, and the last tick shows them all", () => {
+  const counts = lineCounts(sampleRun(new Date()));
+  const ticks = buildTicks(counts);
+  for (let at = 1; at < ticks.length; at++) {
+    const added = STEPS.reduce((n, s) => n + shown(ticks, at, s.id) - shown(ticks, at - 1, s.id), 0);
+    assert.ok(added === 0 || added === 1, `tick ${at} revealed ${added} lines`);
+  }
+  for (const s of STEPS) assert.equal(shown(ticks, ticks.length - 1, s.id), counts[s.id]);
+  assert.equal(stageEnd(ticks, "what"), ticks.length - 1);
+});
+
+test("the replay shows the engine's own scores and ranking", () => {
+  const now = new Date();
+  const run = sampleRun(now);
+  const ranked = rankedSampleBuyers(now);
+  for (const c of run.companies) {
+    assert.equal(ranked.find((b) => b.name === c.name)!.score, c.score);
+    assert.equal(c.facts + c.estimates, c.signals);
+  }
+  const byRank = [...run.companies].sort((a, b) => a.rank - b.rank);
+  assert.deepEqual(byRank.map((c) => c.score), ranked.map((b) => b.score));
+  assert.equal(run.top.name, ranked[0].name);
+});
+
+test("the sample data depicts a growth agency selling to marketing and growth buyers", () => {
+  const run = sampleRun(new Date());
+  assert.match(run.top.draftLines.join(" "), /growth marketing for B2B tech and SaaS companies/);
+  assert.match(run.top.contact, /Marketing|Growth|CMO|Founder|CEO/);
+  const sources = ["lib/sample-data.ts", "lib/intent/sample-buyers.ts"]
+    .map((f) => readFileSync(path.join(process.cwd(), f), "utf8"))
+    .join(" ");
+  assert.doesNotMatch(sources, /code.review|Acme Labs|\bCTO\b|VP Engineering|Head of Engineering|engineering/i);
+});
+
+test("a company with no readiness record is told so, not given one", () => {
+  const run = sampleRun(new Date());
+  assert.ok(run.companies.some((c) => !c.readiness.supported && /no budget evidence/i.test(c.readiness.label)));
 });

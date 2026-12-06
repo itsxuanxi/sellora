@@ -4,79 +4,19 @@ import { sendEmail } from "@/lib/email";
 import { isSimulated } from "@/lib/sandbox";
 import type { SessionContext } from "@/lib/auth";
 import { generateIntentBrief, type EvidenceItem } from "@/lib/intent/ai";
+import { icpCriteria, pickContact } from "@/lib/intent/presentation";
 
 /**
- * Fallback decision-maker titles, used only when the workspace has not filled
- * in its own ICP.
- *
- * This list used to be eleven variations of Head of Talent, which silently
- * assumed every Selryn customer sold recruiting services. For anyone else it
- * ranked the least relevant contact at an account first. The list below is
- * deliberately generic — the people who sign for anything in a small company
- * — and the real answer comes from the seller's own ICP, below.
+ * The contact a draft is addressed to. Uses the same picker the screens use,
+ * so the person a buyer's page names is the person the draft is written to.
  */
-const DECISION_TITLE_HINTS = [
-  "ceo",
-  "founder",
-  "president",
-  "owner",
-  "managing director",
-  "partner",
-  "chief",
-  "vp ",
-  "head of",
-  "director",
-];
-
-/** Comma-separated ICP titles → lowercase hints. Empty list when unset. */
-export function titleHints(buyerTitles: string | null | undefined): string[] {
-  return (buyerTitles ?? "")
-    .split(",")
-    .map((t) => t.trim().toLowerCase())
-    .filter(Boolean);
-}
-
-/**
- * Picks the contact most likely to own the buying decision at an account.
- *
- * Prefers the titles the seller named in their own ICP, because they know who
- * signs for what they sell and a hard-coded list cannot. Only when no ICP has
- * been filled in does it fall back to the generic hints above. An ICP title
- * match outranks a generic one, so a workspace that has done the setup never
- * loses to the fallback.
- *
- * Returns the first linked contact when nothing matches, or null if the
- * account has none yet.
- */
-export async function pickRecommendedContact(accountId: string) {
-  const contacts = await db.prospect.findMany({ where: { accountId } });
-  if (contacts.length === 0) return null;
-
-  const account = await db.account.findUnique({
-    where: { id: accountId },
-    select: { orgId: true },
-  });
-  const icp = account
-    ? await db.icpProfile.findUnique({
-        where: { orgId: account.orgId },
-        select: { buyerTitles: true },
-      })
-    : null;
-
-  const icpHints = titleHints(icp?.buyerTitles);
-
-  const scored = contacts
-    .map((c) => {
-      const position = c.position?.toLowerCase() ?? "";
-      const matches = (hints: string[]) =>
-        hints.some((hint) => position.includes(hint));
-      // 2 beats 1 beats 0: a title the seller named outranks a generic one.
-      const score = matches(icpHints) ? 2 : matches(DECISION_TITLE_HINTS) ? 1 : 0;
-      return { contact: c, score };
-    })
-    .sort((a, b) => b.score - a.score);
-
-  return scored[0].contact;
+export async function pickRecommendedContact(orgId: string, accountId: string) {
+  const [contacts, icp] = await Promise.all([
+    db.prospect.findMany({ where: { accountId, orgId }, orderBy: { createdAt: "asc" } }),
+    db.icpProfile.findUnique({ where: { orgId } }),
+  ]);
+  const { contact } = pickContact(contacts, icpCriteria(icp).buyerTitles);
+  return contacts.find((c) => c.id === contact?.id) ?? null;
 }
 
 async function logIntentAudit(
@@ -103,20 +43,41 @@ async function logIntentAudit(
   });
 }
 
+const DEFAULT_CAMPAIGN_NAME = "Default outreach";
+
+/** The workspace's fallback campaign, created the first time it is needed. */
+export async function ensureDefaultCampaign(orgId: string): Promise<string> {
+  const existing = await db.intentCampaign.findFirst({
+    where: { orgId, name: DEFAULT_CAMPAIGN_NAME },
+    select: { id: true },
+  });
+  if (existing) return existing.id;
+  const created = await db.intentCampaign.create({
+    data: { orgId, name: DEFAULT_CAMPAIGN_NAME },
+    select: { id: true },
+  });
+  return created.id;
+}
+
 /**
  * Builds (or rebuilds) the outreach draft for one account inside a
  * campaign, grounded in its currently-active buying signals. Never sends
  * anything — this only ever creates a DRAFT row.
  */
 export async function createOutreachDraftForAccount(
-  session: SessionContext,
-  campaignId: string,
-  accountId: string
+  session: Pick<SessionContext, "orgId" | "org">,
+  campaignId: string | null | undefined,
+  accountId: string,
+  options: { useModel?: boolean } = {}
 ) {
+  // A company found through Discovery belongs to no campaign. The draft still
+  // needs a tone and a call to action, so it falls back to one workspace-wide
+  // default rather than refusing — nothing here sends anything.
+  campaignId = campaignId || (await ensureDefaultCampaign(session.orgId));
   const [campaign, account, contact, signals, latestSnapshot] = await Promise.all([
     db.intentCampaign.findFirstOrThrow({ where: { id: campaignId, orgId: session.orgId } }),
     db.account.findFirstOrThrow({ where: { id: accountId, orgId: session.orgId } }),
-    pickRecommendedContact(accountId),
+    pickRecommendedContact(session.orgId, accountId),
     db.buyingSignal.findMany({
       where: { orgId: session.orgId, accountId, expired: false },
       orderBy: { occurredAt: "desc" },
@@ -145,7 +106,8 @@ export async function createOutreachDraftForAccount(
     evidence,
     campaign.cta,
     campaign.tone,
-    session.org.settings?.openaiApiKey
+    session.org.settings?.openaiApiKey,
+    options
   );
 
   const draft = await db.outreachDraft.create({

@@ -25,7 +25,9 @@ export type RecoveryRule =
   /** They asked to revisit at a time that has now arrived. */
   | "postponement_due"
   /** Lost for a reason that does not last forever. */
-  | "loss_reason_expired";
+  | "loss_reason_expired"
+  /** Something checkable changed at the buyer since the conversation stopped. */
+  | "new_signal_since_dormant";
 
 export type ExclusionReason =
   | "do_not_contact"
@@ -67,7 +69,31 @@ export interface RecoveryCandidate {
   /** Exclusions on file. Any one of them disqualifies the deal outright. */
   exclusions: ExclusionReason[];
   evidenceIds: string[];
+  /**
+   * Buying signals on the account. Only checkable ones (verified, reported,
+   * demo) can reopen a conversation — an inference is not a reason to write
+   * to someone who went quiet.
+   */
+  signals?: RecoverySignal[];
 }
+
+export interface RecoverySignal {
+  id: string;
+  signalType: string;
+  title: string;
+  occurredAt: Date;
+  evidenceKind: string;
+}
+
+/** A new decision-maker resets even a loss to a competitor. */
+export const DECISION_MAKER_SIGNALS = new Set([
+  "marketing_leader_change",
+  "leadership_change",
+  "new_hiring_leader",
+]);
+
+/** How long a deal must have been quiet before a new signal reopens it. */
+export const SIGNAL_DORMANT_DAYS = 30;
 
 export interface RecoveryReason {
   rule: RecoveryRule;
@@ -128,6 +154,34 @@ export function evaluateRecovery(
     };
   }
 
+  // 3b. Something checkable changed at the company after the last contact.
+  //     A new marketing leader, funding or a relaunch is a real reason to
+  //     write; "it has been a while" is not.
+  if (dormantDays >= SIGNAL_DORMANT_DAYS && candidate.lastActivityAt) {
+    const fresh = (candidate.signals ?? [])
+      .filter((s) => s.evidenceKind !== "inferred" && s.occurredAt > candidate.lastActivityAt!)
+      .sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime());
+    const lostTo = candidate.stageKey === "LOST" ? candidate.lostReason : null;
+    // A loss to a competitor reopens only for a new decision-maker; other
+    // losses reopen for any fresh checkable signal.
+    const qualifying = lostTo === "competitor" ? fresh.filter((s) => DECISION_MAKER_SIGNALS.has(s.signalType)) : fresh;
+    if (candidate.stageKey !== "WON" && qualifying.length > 0) {
+      const top = qualifying[0];
+      return {
+        eligible: true,
+        reason: {
+          rule: "new_signal_since_dormant",
+          because: `Quiet for ${dormantDays} days, and since then: ${top.title} (${top.occurredAt.toISOString().slice(0, 10)}).`,
+          angle: DECISION_MAKER_SIGNALS.has(top.signalType)
+            ? "Introduce yourself to the new decision-maker and reference the earlier conversation"
+            : "Name what changed and ask whether it reopens the conversation",
+          evidenceIds: [...qualifying.slice(0, 3).map((s) => s.id), ...candidate.evidenceIds].slice(0, 5),
+          dormantDays,
+        },
+      };
+    }
+  }
+
   // 4. A proposal that was never answered, on a deal still open.
   const openStage = !["WON", "LOST"].includes(candidate.stageKey);
   if (openStage && candidate.proposalSentAt) {
@@ -174,8 +228,9 @@ export function evaluateRecovery(
  */
 const RULE_RANK: Record<RecoveryRule, number> = {
   postponement_due: 0,
-  proposal_unanswered: 1,
-  loss_reason_expired: 2,
+  new_signal_since_dormant: 1,
+  proposal_unanswered: 2,
+  loss_reason_expired: 3,
 };
 
 export function compareRecovery(

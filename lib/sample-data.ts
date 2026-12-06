@@ -27,6 +27,11 @@ import { randomUUID } from "node:crypto";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { computeOpportunityScore } from "@/lib/revenue/opportunity-score";
 import { expectedRevenue } from "@/lib/revenue/money";
+import {
+  seedSampleBuyers,
+  SAMPLE_BUYER_TITLES,
+  SAMPLE_SELLER_PITCH,
+} from "@/lib/intent/sample-buyers";
 import { SIGNAL_TTL_DAYS, type SignalType } from "@/lib/intent/config";
 import {
   CONFIDENCE_SCORE as CONFIDENCE_SCORES,
@@ -36,14 +41,13 @@ import {
 
 /** The fictional company whose workspace the sample data describes. */
 export const SAMPLE_ORG = {
-  name: "Acme Labs",
-  website: "https://acmelabs.dev",
-  industry: "AI / Machine Learning",
-  description:
-    "Acme Labs builds an AI copilot that helps engineering teams review code 4x faster.",
+  name: "Northlight Growth",
+  website: "https://northlight-growth.example",
+  industry: "Marketing Agency",
+  description: SAMPLE_SELLER_PITCH,
   senderName: "Alex Carter",
-  senderEmail: "alex@acmelabs.dev",
-  emailSignature: "Best,\nAlex Carter\nCo-founder, Acme Labs",
+  senderEmail: "alex@northlight-growth.example",
+  emailSignature: "Best,\nAlex Carter\nFounder, Northlight Growth",
 } as const;
 
 /** Key of the SignalSource every sample signal is attributed to. */
@@ -62,16 +66,16 @@ const daysAgo = (n: number, hour = 10) => {
 const prospects = [
   { name: "Maya Lindqvist", company: "Nordform AI", website: "https://nordform.ai", industry: "AI / Machine Learning", position: "Co-founder & CEO", email: "maya@nordform.ai", linkedin: "https://linkedin.com/in/mayalindqvist", country: "Sweden", companySize: "11-50", stage: "MEETING" },
   { name: "Daniel Okafor", company: "Shiplane", website: "https://shiplane.io", industry: "Developer Tools", position: "VP of Growth", email: "daniel@shiplane.io", linkedin: "https://linkedin.com/in/dokafor", country: "United States", companySize: "51-200", stage: "INTERESTED" },
-  { name: "Sofia Herrera", company: "Ledgerly", website: "https://ledgerly.com", industry: "Fintech", position: "Head of Sales", email: "sofia@ledgerly.com", linkedin: "https://linkedin.com/in/sofiaherrera", country: "Spain", companySize: "51-200", stage: "PROPOSAL" },
-  { name: "James Whitfield", company: "Kanari HR", website: "https://kanari.hr", industry: "HR & Recruiting", position: "Founder", email: "james@kanari.hr", linkedin: "https://linkedin.com/in/jwhitfield", country: "United Kingdom", companySize: "1-10", stage: "CONTACTED" },
+  { name: "Sofia Herrera", company: "Ledgerly", website: "https://ledgerly.com", industry: "Fintech", position: "Head of Marketing", email: "sofia@ledgerly.com", linkedin: "https://linkedin.com/in/sofiaherrera", country: "Spain", companySize: "51-200", stage: "PROPOSAL" },
+  { name: "James Whitfield", company: "Kanari HR", website: "https://kanari.hr", industry: "HR Tech", position: "Founder", email: "james@kanari.hr", linkedin: "https://linkedin.com/in/jwhitfield", country: "United Kingdom", companySize: "1-10", stage: "CONTACTED" },
   { name: "Anika Rao", company: "Datastride", website: "https://datastride.io", industry: "Data & Analytics", position: "CEO", email: "anika@datastride.io", linkedin: "https://linkedin.com/in/anikarao", country: "India", companySize: "11-50", stage: "WON" },
-  { name: "Lucas Meyer", company: "Sequenza", website: "https://sequenza.dev", industry: "Developer Tools", position: "CTO", email: "lucas@sequenza.dev", linkedin: "https://linkedin.com/in/lucasmeyer", country: "Germany", companySize: "11-50", stage: "CONTACTED" },
-  { name: "Emily Tran", company: "Brightcart", website: "https://brightcart.com", industry: "E-commerce", position: "COO", email: "emily@brightcart.com", linkedin: "https://linkedin.com/in/emilytran", country: "United States", companySize: "201-1000", stage: "INTERESTED" },
+  { name: "Lucas Meyer", company: "Sequenza", website: "https://sequenza.dev", industry: "Developer Tools", position: "Head of Marketing", email: "lucas@sequenza.dev", linkedin: "https://linkedin.com/in/lucasmeyer", country: "Germany", companySize: "11-50", stage: "CONTACTED" },
+  { name: "Emily Tran", company: "Brightcart", website: "https://brightcart.com", industry: "E-commerce Software", position: "COO", email: "emily@brightcart.com", linkedin: "https://linkedin.com/in/emilytran", country: "United States", companySize: "201-1000", stage: "INTERESTED" },
   { name: "Oliver Bennett", company: "Vaultic", website: "https://vaultic.io", industry: "Cybersecurity", position: "Head of Partnerships", email: "oliver@vaultic.io", linkedin: "https://linkedin.com/in/oliverbennett", country: "Canada", companySize: "51-200", stage: "NEW_LEAD" },
   { name: "Chloé Dubois", company: "Pipeforge", website: "https://pipeforge.app", industry: "Sales & Marketing", position: "Founder & CEO", email: "chloe@pipeforge.app", linkedin: "https://linkedin.com/in/chloedubois", country: "France", companySize: "1-10", stage: "MEETING" },
-  { name: "Marcus Hale", company: "Quantiv Health", website: "https://quantiv.health", industry: "Healthcare", position: "VP Engineering", email: "marcus@quantiv.health", linkedin: "https://linkedin.com/in/marcushale", country: "United States", companySize: "201-1000", stage: "NEW_LEAD" },
+  { name: "Marcus Hale", company: "Quantiv Health", website: "https://quantiv.health", industry: "Health Tech", position: "VP Marketing", email: "marcus@quantiv.health", linkedin: "https://linkedin.com/in/marcushale", country: "United States", companySize: "201-1000", stage: "NEW_LEAD" },
   { name: "Yuki Nakamura", company: "Flowdeck", website: "https://flowdeck.jp", industry: "Productivity", position: "CEO", email: "yuki@flowdeck.jp", linkedin: "https://linkedin.com/in/yukinakamura", country: "Japan", companySize: "11-50", stage: "CONTACTED" },
-  { name: "Isabella Rossi", company: "Meridian Labs", website: "https://meridianlabs.ai", industry: "AI / Machine Learning", position: "Head of Product", email: "isabella@meridianlabs.ai", linkedin: "https://linkedin.com/in/isabellarossi", country: "Italy", companySize: "11-50", stage: "LOST" },
+  { name: "Isabella Rossi", company: "Meridian Labs", website: "https://meridianlabs.ai", industry: "AI / Machine Learning", position: "Head of Growth", email: "isabella@meridianlabs.ai", linkedin: "https://linkedin.com/in/isabellarossi", country: "Italy", companySize: "11-50", stage: "LOST" },
   { name: "Tom Eriksen", company: "Signalhouse", website: "https://signalhouse.io", industry: "Data & Analytics", position: "Co-founder", email: "tom@signalhouse.io", linkedin: "https://linkedin.com/in/tomeriksen", country: "Denmark", companySize: "1-10", stage: "NEW_LEAD" },
   { name: "Maya Chen", company: "Cloudmint", website: "https://cloudmint.io", industry: "Fintech", position: "VP Finance", email: "maya@cloudmint.io", linkedin: "https://linkedin.com/in/mayachen", country: "United States", companySize: "51-200", stage: "PROPOSAL" },
 ] as const;
@@ -82,14 +86,14 @@ const prospects = [
  * Assumes the org exists and is empty of sample rows — callers should run
  * `clearSampleData` first if re-seeding. The org's own identity (name, sender,
  * settings, ICP) is only filled in where it is missing, so a real customer who
- * loads sample data does not have their workspace renamed to "Acme Labs".
+ * loads sample data does not have their workspace renamed to the sample agency.
  */
 export async function seedSampleData(
   db: PrismaClient,
   orgId: string,
   opts: { applyIdentity?: boolean } = {}
 ): Promise<SampleDataCounts> {
-  // A throwaway sandbox should look like Acme Labs; a real customer who just
+  // A throwaway sandbox should look like the sample agency; a real customer who just
   // wants example rows keeps their own workspace name and sending identity.
   if (opts.applyIdentity) {
     await db.organization.update({
@@ -133,8 +137,8 @@ export async function seedSampleData(
       {
         id: campaignA.id,
         orgId,
-        name: "AI Startups — Q3 Outbound",
-        description: "Founders and growth leads at AI-native startups (11–200 people).",
+        name: "B2B SaaS — Q3 Outbound",
+        description: "Founders and marketing leads at B2B SaaS companies (11–200 people).",
         goal: "Book a 20-minute discovery call",
         tone: "professional",
         status: "ACTIVE",
@@ -143,9 +147,9 @@ export async function seedSampleData(
       {
         id: campaignB.id,
         orgId,
-        name: "DevTools founders — warm intro angle",
-        description: "Developer tools companies that raised in the last 12 months.",
-        goal: "Start a conversation about code review workflow",
+        name: "Recently funded SaaS — launch angle",
+        description: "B2B software companies that raised in the last 12 months.",
+        goal: "Start a conversation about their pipeline plan",
         tone: "friendly",
         status: "ACTIVE",
         createdAt: daysAgo(14),
@@ -190,8 +194,8 @@ export async function seedSampleData(
         orgId,
         campaignId: plan.campaign,
         prospectId: p.id,
-        subject: `Quick idea for ${p.company}'s code review workflow`,
-        body: `Hi ${p.name.split(" ")[0]},\n\nI noticed ${p.company} has been growing its engineering team — congrats on the momentum.\n\nMost teams your size lose 6–10 hours a week to slow code reviews. Acme Labs plugs into your GitHub and cuts review time by ~4x, without changing how your team works.\n\nWorth a quick 20-minute look next week?\n\nBest,\nAlex Carter\nCo-founder, Acme Labs`,
+        subject: `Quick idea for ${p.company}'s pipeline`,
+        body: `Hi ${p.name.split(" ")[0]},\n\nI noticed ${p.company} has been growing its go-to-market team — congrats on the momentum.\n\nWe run growth marketing for B2B tech and SaaS companies, and I have an idea for how your new hires could get a steadier pipeline to work from.\n\nWorth a quick 20-minute look next week?\n\nBest,\nAlex Carter\nFounder, Northlight Growth`,
         status: plan.status,
         sentAt,
         openedAt:
@@ -215,9 +219,9 @@ export async function seedSampleData(
       emailId: e.id,
       sequence: 1,
       tone: "friendly",
-      cta: "Offer a 2-line teardown of their current workflow",
-      subject: `Re: Quick idea for ${e.p.company}'s code review workflow`,
-      body: `Hi ${e.p.name.split(" ")[0]},\n\nFloating this back up — I recorded a 90-second teardown of how ${e.p.company} could shave cycle time off reviews. Want me to send it over?\n\nBest,\nAlex`,
+      cta: "Offer a 2-line teardown of their signup page",
+      subject: `Re: Quick idea for ${e.p.company}'s pipeline`,
+      body: `Hi ${e.p.name.split(" ")[0]},\n\nFloating this back up — I recorded a 90-second teardown of ${e.p.company}'s signup page. Want me to send it over?\n\nBest,\nAlex`,
       status: "SENT",
       sentAt: daysAgo(e.plan.sentDaysAgo! - 3, 9),
     }));
@@ -225,13 +229,13 @@ export async function seedSampleData(
 
   // Activity feed
   const activities: { type: string; description: string; days: number; prospectIdx?: number }[] = [
-    { type: "email_replied", description: "Maya Lindqvist (Nordform AI) replied to “AI Startups — Q3 Outbound”", days: 1, prospectIdx: 0 },
+    { type: "email_replied", description: "Maya Lindqvist (Nordform AI) replied to “B2B SaaS — Q3 Outbound”", days: 1, prospectIdx: 0 },
     { type: "stage_changed", description: "Chloé Dubois moved to Meeting", days: 1, prospectIdx: 8 },
-    { type: "email_opened", description: "Priya Sharma (Cloudmint) opened your email 3 times", days: 2, prospectIdx: 13 },
+    { type: "email_opened", description: "Maya Chen (Cloudmint) opened your email 3 times", days: 2, prospectIdx: 13 },
     { type: "followup_sent", description: "Follow-up #1 sent to Lucas Meyer (Sequenza)", days: 3, prospectIdx: 5 },
     { type: "email_replied", description: "Sofia Herrera (Ledgerly) replied — asked for pricing", days: 4, prospectIdx: 2 },
     { type: "stage_changed", description: "Anika Rao (Datastride) marked as Won 🎉", days: 5, prospectIdx: 4 },
-    { type: "email_sent", description: "12 emails sent in “DevTools founders — warm intro angle”", days: 6 },
+    { type: "email_sent", description: "12 emails sent in “Recently funded SaaS — launch angle”", days: 6 },
     { type: "ai_generated", description: "AI personalization generated for 6 prospects", days: 7 },
   ];
   await db.activity.createMany({
@@ -250,21 +254,21 @@ export async function seedSampleData(
         orgId,
         kind: "opportunity",
         title: "Cloudmint and Brightcart are your hottest opens",
-        body: "Priya Sharma opened your email 3 times in 48 hours and Emily Tran twice. Multiple opens without a reply usually means internal forwarding — send a short, low-friction follow-up with a concrete time suggestion.",
+        body: "Maya Chen opened your email 3 times in 48 hours and Emily Tran twice. Multiple opens without a reply usually means internal forwarding — send a short, low-friction follow-up with a concrete time suggestion.",
         createdAt: daysAgo(1, 8),
       },
       {
         orgId,
         kind: "action",
         title: "James Whitfield is going cold",
-        body: "Contacted 17 days ago with no follow-up sent. Prospects in HR & Recruiting in your pipeline reply 2.1x more often after a second touch. Queue follow-up #1 with a friendly tone.",
+        body: "Contacted 17 days ago with no follow-up sent. Prospects in HR Tech in your pipeline reply 2.1x more often after a second touch. Queue follow-up #1 with a friendly tone.",
         createdAt: daysAgo(1, 8),
       },
       {
         orgId,
         kind: "warning",
         title: "Reply rate dipped week-over-week",
-        body: "Replies fell from 3 to 1 over the last 7 days while volume stayed flat. The drop is concentrated in the DevTools campaign — its subject line has a 33% lower open rate. Try a subject that references the prospect's stack.",
+        body: "Replies fell from 3 to 1 over the last 7 days while volume stayed flat. The drop is concentrated in the recently funded SaaS campaign — its subject line has a 33% lower open rate. Try a subject that references the prospect's latest launch.",
         createdAt: daysAgo(2, 8),
       },
     ],
@@ -282,18 +286,18 @@ export async function seedSampleData(
     create: {
       orgId,
       completed: true,
-      offering: "An AI copilot that cuts engineering code-review time by ~4x.",
+      offering: "Growth marketing retainers and launch projects.",
       idealCustomer:
-        "Venture-backed software companies with 11-200 engineers who ship daily and feel review latency.",
+        "B2B tech and SaaS companies with 11-200 people that are funded, launching or building out marketing.",
       dealValueMin: 6_000,
       dealValueMax: 40_000,
       regions: "United States, United Kingdom, Germany, Sweden, France, Spain",
       industries:
         "AI / Machine Learning, Developer Tools, Fintech, Data & Analytics, Sales & Marketing",
       companySizes: "11-50, 51-200, 201-1000",
-      buyerTitles: "CTO, VP Engineering, Head of Engineering, Founder, CEO, VP of Growth",
-      signals: "hiring engineers, recently funded, shipping frequently",
-      exclusions: "Agencies, sub-10-person teams without a dedicated eng lead",
+      buyerTitles: SAMPLE_BUYER_TITLES.join(", "),
+      signals: "hiring marketing or sales, recently funded, launching a product",
+      exclusions: "Consumer-only products, teams under 10 people",
       autonomy: "approve",
     },
   });
@@ -385,11 +389,11 @@ export async function seedSampleData(
       lastInteractionKind: "email_opened",
       nextStepDaysFromNow: null,
       signals: [
-        { type: "meeting_attended", title: "Product demo completed", evidence: "45 minutes with the evaluation team", daysAgo: 8, confidence: "high" },
-        { type: "demo_page_viewed", title: "Proposal sent", evidence: "Growth Plan, 12-month term", daysAgo: 7, confidence: "high" },
+        { type: "meeting_attended", title: "Capabilities walkthrough completed", evidence: "45 minutes with the evaluation team", daysAgo: 8, confidence: "high" },
+        { type: "demo_page_viewed", title: "Proposal sent", evidence: "Growth retainer, 12-month term", daysAgo: 7, confidence: "high" },
         { type: "proposal_opened", title: "Proposal opened twice", evidence: "Second open lasted 6 minutes on pricing", daysAgo: 6, confidence: "high" },
         { type: "multi_stakeholder", title: "Maya Chen joined the evaluation", evidence: "VP Finance — economic buyer for this purchase", daysAgo: 5, confidence: "high" },
-        { type: "pricing_page_viewed", title: "Security page viewed", evidence: "Viewed the day after joining the evaluation", daysAgo: 4, confidence: "high" },
+        { type: "pricing_page_viewed", title: "Case studies page viewed", evidence: "Viewed the day after joining the evaluation", daysAgo: 4, confidence: "high" },
       ],
       note: "the guided tour's deal — proposal opened, then silence",
     },
@@ -402,8 +406,8 @@ export async function seedSampleData(
       lastInteractionKind: "meeting",
       nextStepDaysFromNow: null,
       signals: [
-        { type: "meeting_attended", title: "Demo completed", evidence: "45-minute product walkthrough", daysAgo: 6, confidence: "high" },
-        { type: "headcount_growth", title: "Engineering headcount up 30%", daysAgo: 25, confidence: "medium" },
+        { type: "meeting_attended", title: "Demo completed", evidence: "45-minute strategy walkthrough", daysAgo: 6, confidence: "high" },
+        { type: "headcount_growth", title: "Sales headcount up 30%", daysAgo: 25, confidence: "medium" },
       ],
       note: "meeting completed, no next step",
     },
@@ -415,7 +419,7 @@ export async function seedSampleData(
       lastInteractionDaysAgo: 17,
       lastInteractionKind: "email_sent",
       signals: [
-        { type: "job_surge", title: "5 new engineering roles posted", daysAgo: 22, confidence: "medium" },
+        { type: "job_surge", title: "5 new marketing and sales roles posted", daysAgo: 22, confidence: "medium" },
       ],
       note: "going cold — 17 days of silence",
     },
@@ -443,7 +447,7 @@ export async function seedSampleData(
       closedDaysAgo: 40,
       signals: [
         { type: "pricing_page_viewed", title: "Pricing page viewed", evidence: "First visit since the deal closed", daysAgo: 3, confidence: "high" },
-        { type: "leadership_change", title: "New VP Engineering appointed", daysAgo: 12, confidence: "medium" },
+        { type: "leadership_change", title: "New VP Marketing appointed", daysAgo: 12, confidence: "medium" },
       ],
       note: "previously lost, new buying signal",
     },
@@ -553,6 +557,8 @@ export async function seedSampleData(
         occurredAt,
         confidence: sig.confidence ?? "medium",
         dedupeKey: dedupeKey(sig.type, sig.title, occurredAt),
+        // Sample workspace rows are demonstration data, labelled as such.
+        evidenceKind: "demo",
         expiresAt: new Date(occurredAt.getTime() + ttl * 86_400_000),
         confidenceScore: CONFIDENCE_SCORES[sig.confidence ?? "medium"],
         importanceScore: signalImportance(sig.type),
@@ -636,7 +642,7 @@ export async function seedSampleData(
         industryMatch: true,
         companySizeMatch: ["11-50", "51-200", "201-1000"].includes(p.companySize ?? ""),
         regionMatch: true,
-        buyerTitleMatch: /CTO|VP|Founder|CEO|Head/i.test(p.position ?? ""),
+        buyerTitleMatch: /CMO|VP|Founder|CEO|Head/i.test(p.position ?? ""),
       },
       engagement: {
         emailsOpened: emails.filter((e) => e.openedAt).length,
@@ -1000,6 +1006,10 @@ export async function seedSampleData(
       },
     });
   }));
+  // Buyers nobody has contacted yet, then a real-engine score for every sample
+  // account — the Buyer Intent dashboard reads these.
+  await seedSampleBuyers(db, orgId, sampleSource.id);
+
   await db.organization.update({
     where: { id: orgId },
     data: { sampleSeededAt: new Date() },

@@ -38,7 +38,7 @@ export function DraftActions({
   draft,
 }: {
   accountId: string;
-  campaignId: string;
+  campaignId: string | null;
   draft: DraftLike | null;
 }) {
   const router = useRouter();
@@ -48,10 +48,6 @@ export function DraftActions({
   const [body, setBody] = useState(draft?.body ?? "");
 
   function handleGenerate() {
-    if (!campaignId) {
-      toast.error("This company isn't linked to a campaign yet.");
-      return;
-    }
     startTransition(async () => {
       const result = await generateDraft(campaignId, accountId);
       if (!result.ok) {
@@ -123,7 +119,7 @@ export function DraftActions({
 
   return (
     <>
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1.5" data-tour="prepared-draft">
         <Button
           size="sm"
           variant="outline"
@@ -136,11 +132,16 @@ export function DraftActions({
           <Pencil className="size-3.5" />
           Preview
         </Button>
-        <Button size="sm" onClick={handleApprove} disabled={pending || draft.insufficientEvidence}>
+        <Button
+          size="sm"
+          onClick={handleApprove}
+          disabled={pending || draft.insufficientEvidence}
+          data-tour="approve-send"
+        >
           <Check className="size-3.5" />
           Approve &amp; Send
         </Button>
-        <Button size="sm" variant="ghost" onClick={handleReject} disabled={pending}>
+        <Button size="sm" variant="ghost" onClick={handleReject} disabled={pending} aria-label="Reject draft">
           <X className="size-3.5" />
         </Button>
       </div>

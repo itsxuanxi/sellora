@@ -1,7 +1,8 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { ingestMessages, relinkOrphanMessages } from "@/lib/messages/ingest";
-import { GMAIL_PROVIDER, getAccessToken } from "@/lib/integrations/gmail/oauth";
+import { deriveAndStoreEmailSignals } from "@/lib/intent/email-ingest";
+import { GMAIL_PROVIDER, getAccessToken, isGmailConfigured } from "@/lib/integrations/gmail/oauth";
 import {
   buildQuery,
   parseGmailMessage,
@@ -141,6 +142,16 @@ export async function syncGmail(orgId: string): Promise<GmailSyncReport> {
 
     report.relinked = await relinkOrphanMessages(orgId);
 
+    // Correspondence is evidence. A failure here must not fail the mailbox
+    // sync that already succeeded; it is reported and the next run retries.
+    try {
+      await deriveAndStoreEmailSignals(orgId);
+    } catch (err) {
+      report.errors.push(
+        `Could not turn messages into signals: ${err instanceof Error ? err.message : "unknown error"}`
+      );
+    }
+
     await db.integrationConnection.update({
       where: { id: conn.id },
       data: {
@@ -228,4 +239,41 @@ export async function sendViaGmail(opts: {
     throw new Error(`Gmail refused the send (${res.status}): ${detail.slice(0, 200)}`);
   }
   return (await res.json()) as { id: string; threadId: string };
+}
+
+/** Mailboxes synced per cron tick. Each is up to 200 sequential Gmail calls. */
+export const MAILBOXES_PER_TICK = 2;
+/** After this many failures in a row a mailbox waits for a person, not another retry. */
+const MAX_CONSECUTIVE_FAILURES = 5;
+
+/**
+ * Syncs the connected mailboxes that have gone longest without one.
+ *
+ * Does nothing unless Gmail is switched on for this deployment, and nothing
+ * for a workspace that has not connected a mailbox. A revoked connection and
+ * one that keeps failing are both left alone: retrying access someone
+ * withdrew, or hammering a mailbox that errors, helps nobody.
+ */
+export async function syncDueMailboxes(
+  limit: number = MAILBOXES_PER_TICK
+): Promise<{ orgId: string; fetched: number; errors: number }[]> {
+  if (!isGmailConfigured()) return [];
+
+  const due = await db.integrationConnection.findMany({
+    where: {
+      provider: GMAIL_PROVIDER,
+      status: { in: ["CONNECTED", "DEGRADED", "ERROR"] },
+      consecutiveFailures: { lt: MAX_CONSECUTIVE_FAILURES },
+    },
+    select: { orgId: true },
+    orderBy: [{ lastSyncSucceededAt: { sort: "asc", nulls: "first" } }],
+    take: limit,
+  });
+
+  const results: { orgId: string; fetched: number; errors: number }[] = [];
+  for (const { orgId } of due) {
+    const report = await syncGmail(orgId);
+    results.push({ orgId, fetched: report.fetched, errors: report.errors.length });
+  }
+  return results;
 }

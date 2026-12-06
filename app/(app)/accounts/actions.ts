@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createAgentAction } from "@/lib/agent";
 import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { checkPlanLimit } from "@/lib/billing";
 import { actionError, type ActionResult } from "@/lib/types";
 
 function revalidateAccounts(id?: string) {
@@ -34,6 +35,9 @@ export async function createAccount(
       where: { orgId_name: { orgId: session.orgId, name: parsed.data.name } },
     });
     if (existing) return { ok: false, error: "An account with this name already exists." };
+
+    const limitError = await checkPlanLimit(session.org, "accounts");
+    if (limitError) return { ok: false, error: limitError };
 
     const account = await db.account.create({
       data: {
@@ -92,6 +96,11 @@ export async function importAccountsFromContacts(): Promise<
         where: { orgId_name: { orgId: session.orgId, name: company } },
       });
       if (!account) {
+        const limitError = await checkPlanLimit(session.org, "accounts");
+        if (limitError) {
+          if (created === 0) return { ok: false, error: limitError };
+          break; // keep what was created; the rest waits for an upgrade
+        }
         account = await db.account.create({
           data: {
             orgId: session.orgId,

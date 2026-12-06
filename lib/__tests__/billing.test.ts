@@ -3,11 +3,22 @@ import assert from "node:assert/strict";
 import {
   billingMode,
   eventIsCurrentSubscription,
+  formatPrice,
   isStripeLive,
+  legacyPriceIdsFor,
+  planFromPriceId,
   priceIdFor,
   priceMatchesPublished,
+  resolvePlanId,
 } from "@/lib/billing";
-import { FREE_PLAN, PLAN_TIERS } from "@/lib/pricing";
+import {
+  CURRENCY,
+  CURRENCY_PREFIX,
+  FREE_PLAN,
+  PLAN_TIERS,
+  formatDollars,
+  formatDollarsExact,
+} from "@/lib/pricing";
 
 /**
  * Billing is the one part of the product where a bug takes money, so the
@@ -67,7 +78,7 @@ test("a Stripe price that matches the published one is accepted", () => {
   const result = priceMatchesPublished(
     {
       unit_amount: starter.monthlyCents,
-      currency: "usd",
+      currency: CURRENCY,
       recurring: { interval: "month" },
     },
     { cents: starter.monthlyCents, interval: "month" }
@@ -81,7 +92,7 @@ test("a Stripe price edited in the dashboard is refused, not charged", () => {
   // product could have.
   const starter = PLAN_TIERS.find((t) => t.id === "starter")!;
   const result = priceMatchesPublished(
-    { unit_amount: starter.monthlyCents + 5000, currency: "usd", recurring: { interval: "month" } },
+    { unit_amount: starter.monthlyCents + 5000, currency: CURRENCY, recurring: { interval: "month" } },
     { cents: starter.monthlyCents, interval: "month" }
   );
   assert.equal(result.ok, false);
@@ -92,7 +103,7 @@ test("a Stripe price edited in the dashboard is refused, not charged", () => {
 test("a monthly price configured against the yearly slot is refused", () => {
   const starter = PLAN_TIERS.find((t) => t.id === "starter")!;
   const result = priceMatchesPublished(
-    { unit_amount: starter.yearlyCents, currency: "usd", recurring: { interval: "month" } },
+    { unit_amount: starter.yearlyCents, currency: CURRENCY, recurring: { interval: "month" } },
     { cents: starter.yearlyCents, interval: "year" }
   );
   assert.equal(result.ok, false);
@@ -100,7 +111,7 @@ test("a monthly price configured against the yearly slot is refused", () => {
 
 test("a price in another currency is refused", () => {
   const result = priceMatchesPublished(
-    { unit_amount: 9900, currency: "eur", recurring: { interval: "month" } },
+    { unit_amount: 9900, currency: "usd", recurring: { interval: "month" } },
     { cents: 9900, interval: "month" }
   );
   assert.equal(result.ok, false);
@@ -108,7 +119,7 @@ test("a price in another currency is refused", () => {
 
 test("a one-off price in a subscription slot is refused", () => {
   const result = priceMatchesPublished(
-    { unit_amount: 9900, currency: "usd", recurring: null },
+    { unit_amount: 9900, currency: CURRENCY, recurring: null },
     { cents: 9900, interval: "month" }
   );
   assert.equal(result.ok, false);
@@ -193,5 +204,236 @@ test("free is not a self-serve checkout tier", () => {
   assert.ok(
     !PLAN_TIERS.some((t) => t.id === "free"),
     "free must not appear among the purchasable tiers"
+  );
+});
+
+// ── Currency ──────────────────────────────────────────────────────────────
+//
+// The charge and the number on the page have to be the same money. They are
+// produced by different code — a Stripe line item on one side, a formatter on
+// the other — so nothing but a test keeps them in step.
+
+test("every published price is displayed in the currency we charge", () => {
+  assert.equal(CURRENCY, "cad");
+  assert.equal(CURRENCY_PREFIX, "CA$");
+  for (const tier of PLAN_TIERS) {
+    if (tier.customPrice || tier.monthlyCents === 0) continue;
+    for (const shown of [
+      formatDollars(tier.monthlyCents),
+      formatDollars(tier.yearlyCents),
+      formatDollarsExact(tier.yearlyCents / 12),
+      formatPrice(tier.monthlyCents),
+    ]) {
+      assert.ok(
+        shown.startsWith(CURRENCY_PREFIX),
+        `${tier.id} is shown as "${shown}", which does not say which dollars`
+      );
+      assert.ok(
+        !/^\$/.test(shown),
+        `${tier.id} is shown as "${shown}" — a bare $ reads as USD`
+      );
+    }
+  }
+});
+
+test("a Stripe price in the wrong currency never reaches a customer", () => {
+  const starter = PLAN_TIERS.find((t) => t.id === "starter")!;
+  // Same number, wrong money. CA$99 and US$99 differ by about a third, so
+  // this has to fail on currency alone.
+  const result = priceMatchesPublished(
+    {
+      unit_amount: starter.monthlyCents,
+      currency: "usd",
+      recurring: { interval: "month" },
+    },
+    { cents: starter.monthlyCents, interval: "month" }
+  );
+  assert.equal(result.ok, false);
+});
+
+// -- Reading the plan back off a price -------------------------------------
+//
+// A subscription's metadata records what someone signed up for. The price on
+// the subscription records what they are billed for today. Those stop
+// agreeing the moment the Billing Portal changes a subscription, so the
+// webhook resolves from the price and these pin that behaviour down.
+
+/**
+ * Production's price configuration, as actually set in Vercel.
+ *
+ * Four current prices and the four they replaced, across eight separate
+ * Products. Written down because the ids are the one part of the billing
+ * setup this repo cannot see at runtime, and because the old and new Pro
+ * ids differ by four characters — which is how the old ones were twice
+ * handed over as the new ones during the CA$39/CA$99 change.
+ */
+const LIVE_PRICES = {
+  STRIPE_PRICE_STARTER_MONTHLY: "price_1UZbdpIXi9AdThSoOJwK3mMG", // CA$39
+  STRIPE_PRICE_STARTER_YEARLY: "price_1UZbfSIXi9AdThSoH0G0NHDJ", // CA$390
+  STRIPE_PRICE_GROWTH_MONTHLY: "price_1UZdE6IXi9AdThSoNCaUMSxz", // CA$99
+  STRIPE_PRICE_GROWTH_YEARLY: "price_1UZdDMIXi9AdThSor62At5ha", // CA$990
+  STRIPE_PRICE_STARTER_MONTHLY_LEGACY: "price_1UZKstIXi9AdThSoguHD0Wuq", // CA$99
+  STRIPE_PRICE_STARTER_YEARLY_LEGACY: "price_1UZLTCIXi9AdThSoex55m7iC", // CA$990
+  STRIPE_PRICE_GROWTH_MONTHLY_LEGACY: "price_1UZKvBIXi9AdThSo8bcv2UHN", // CA$299
+  STRIPE_PRICE_GROWTH_YEARLY_LEGACY: "price_1UZLSiIXi9AdThSolRPWBw6X", // CA$2,990
+};
+
+test("production's current and legacy prices are eight distinct ids", () => {
+  // Reusing one id across two slots is the failure this guards: a legacy id
+  // left in a current slot bills the old amount against the new published
+  // one, and checkout refuses every attempt on that plan.
+  const ids = Object.values(LIVE_PRICES);
+  assert.equal(new Set(ids).size, ids.length, "a price id appears in two slots");
+});
+
+test("every production price resolves to the plan it is configured under", () => {
+  // Current and legacy alike — the legacy ones are how an existing
+  // subscriber's renewal events still find their plan.
+  for (const [plan, interval] of [
+    ["starter", "month"],
+    ["starter", "year"],
+    ["growth", "month"],
+    ["growth", "year"],
+  ] as const) {
+    const key = `STRIPE_PRICE_${plan.toUpperCase()}_${interval === "year" ? "YEARLY" : "MONTHLY"}`;
+    for (const id of [LIVE_PRICES[key as keyof typeof LIVE_PRICES], LIVE_PRICES[`${key}_LEGACY` as keyof typeof LIVE_PRICES]]) {
+      assert.deepEqual(
+        planFromPriceId(id, LIVE_PRICES),
+        { planId: plan, interval },
+        `${id} does not resolve to ${plan}/${interval}`
+      );
+    }
+  }
+});
+
+test("each configured price resolves to the plan and interval it bills", () => {
+  assert.deepEqual(
+    planFromPriceId(LIVE_PRICES.STRIPE_PRICE_STARTER_MONTHLY, LIVE_PRICES),
+    { planId: "starter", interval: "month" }
+  );
+  assert.deepEqual(
+    planFromPriceId(LIVE_PRICES.STRIPE_PRICE_STARTER_YEARLY, LIVE_PRICES),
+    { planId: "starter", interval: "year" }
+  );
+  assert.deepEqual(
+    planFromPriceId(LIVE_PRICES.STRIPE_PRICE_GROWTH_MONTHLY, LIVE_PRICES),
+    { planId: "growth", interval: "month" }
+  );
+  assert.deepEqual(
+    planFromPriceId(LIVE_PRICES.STRIPE_PRICE_GROWTH_YEARLY, LIVE_PRICES),
+    { planId: "growth", interval: "year" }
+  );
+});
+
+test("the four configured prices are four distinct prices", () => {
+  const ids = Object.values(LIVE_PRICES);
+  assert.equal(
+    new Set(ids).size,
+    ids.length,
+    "two plans point at the same Stripe price, so one of them bills the wrong amount"
+  );
+});
+
+test("a price we do not recognise resolves to nothing, not to a guess", () => {
+  assert.equal(planFromPriceId("price_something_else", LIVE_PRICES), null);
+  assert.equal(planFromPriceId(null, LIVE_PRICES), null);
+  assert.equal(planFromPriceId(undefined, LIVE_PRICES), null);
+});
+
+test("resolution never consults the Stripe Product", () => {
+  // Monthly and yearly were created under separate Products. Nothing in the
+  // lookup may depend on them sharing one, so an env holding only the yearly
+  // price must still resolve the yearly price and must not resolve monthly.
+  const onlyYearly = {
+    STRIPE_PRICE_GROWTH_YEARLY: LIVE_PRICES.STRIPE_PRICE_GROWTH_YEARLY,
+  };
+  assert.deepEqual(planFromPriceId(LIVE_PRICES.STRIPE_PRICE_GROWTH_YEARLY, onlyYearly), {
+    planId: "growth",
+    interval: "year",
+  });
+  assert.equal(
+    planFromPriceId(LIVE_PRICES.STRIPE_PRICE_GROWTH_MONTHLY, onlyYearly),
+    null
+  );
+});
+
+test("the published figures are the ones the Stripe prices charge", () => {
+  // Starter CA$39/CA$390, Pro CA$99/CA$990, as created in Stripe. If someone
+  // edits a tier here without editing Stripe, priceMatchesPublished refuses
+  // the checkout — this says so earlier, and in one place.
+  const starter = PLAN_TIERS.find((t) => t.id === "starter")!;
+  const growth = PLAN_TIERS.find((t) => t.id === "growth")!;
+  assert.equal(starter.monthlyCents, 3900);
+  assert.equal(starter.yearlyCents, 39000);
+  assert.equal(growth.monthlyCents, 9900);
+  assert.equal(growth.yearlyCents, 99000);
+});
+
+test("ten months of yearly buys twelve, on every self-serve plan", () => {
+  // The toggle advertises one saving percentage for the whole table, so the
+  // ratio has to be the same on both plans or the badge is wrong on one.
+  for (const tier of PLAN_TIERS.filter((t) => t.selfServe && !t.customPrice)) {
+    assert.equal(
+      tier.yearlyCents,
+      tier.monthlyCents * 10,
+      `${tier.name} yearly is not ten months`
+    );
+  }
+});
+
+test("Pro is the display name and growth is the stored id", () => {
+  // Renaming the tier must never rename the persisted plan: "pro" is taken
+  // in LEGACY_PLAN_IDS, where it maps to Starter.
+  const pro = PLAN_TIERS.find((t) => t.name === "Pro")!;
+  assert.equal(pro.id, "growth");
+  assert.equal(resolvePlanId("pro"), "starter");
+});
+
+// ── Prices we no longer sell ──────────────────────────────────────────────
+
+test("an existing subscriber's old price still resolves to their plan", () => {
+  // The promise when a list price changes is that existing subscriptions
+  // keep renewing at the old amount. Stripe keeps sending events carrying
+  // the old price id, and a handler that only knows today's price reads
+  // them as unknown and falls back to checkout metadata the Billing Portal
+  // never updates.
+  const env = {
+    STRIPE_PRICE_GROWTH_MONTHLY: "price_new_pro_monthly",
+    STRIPE_PRICE_GROWTH_MONTHLY_LEGACY: "price_old_pro_monthly",
+    STRIPE_PRICE_GROWTH_YEARLY: "price_new_pro_yearly",
+    STRIPE_PRICE_GROWTH_YEARLY_LEGACY: "price_old_pro_yearly, price_older_pro_yearly",
+  };
+  assert.deepEqual(planFromPriceId("price_new_pro_monthly", env), {
+    planId: "growth",
+    interval: "month",
+  });
+  assert.deepEqual(planFromPriceId("price_old_pro_monthly", env), {
+    planId: "growth",
+    interval: "month",
+  });
+  for (const id of ["price_old_pro_yearly", "price_older_pro_yearly"]) {
+    assert.deepEqual(planFromPriceId(id, env), { planId: "growth", interval: "year" });
+  }
+});
+
+test("a legacy price is never what a new customer is charged", () => {
+  // Read-side only. priceIdFor is what checkout builds its line item from,
+  // and it must not see the legacy list at all.
+  const env = {
+    STRIPE_PRICE_STARTER_MONTHLY: "price_new_starter_monthly",
+    STRIPE_PRICE_STARTER_MONTHLY_LEGACY: "price_old_starter_monthly",
+  };
+  assert.equal(priceIdFor("starter", "month", env), "price_new_starter_monthly");
+  assert.deepEqual(legacyPriceIdsFor("starter", "month", env), [
+    "price_old_starter_monthly",
+  ]);
+});
+
+test("no legacy prices configured means no legacy prices recognised", () => {
+  assert.deepEqual(legacyPriceIdsFor("growth", "year", {}), []);
+  assert.deepEqual(legacyPriceIdsFor("growth", "year", { STRIPE_PRICE_GROWTH_YEARLY_LEGACY: "" }), []);
+  assert.deepEqual(
+    legacyPriceIdsFor("growth", "year", { STRIPE_PRICE_GROWTH_YEARLY_LEGACY: " , , " }),
+    []
   );
 });

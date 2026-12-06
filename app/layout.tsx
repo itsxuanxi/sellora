@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Archivo_Narrow, Geist, Geist_Mono } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Toaster } from "@/components/ui/sonner";
+import { getLocale } from "next-intl/server";
 import { isClerkEnabled } from "@/lib/flags";
 import "./globals.css";
 
@@ -25,26 +26,31 @@ const brandNarrow = Archivo_Narrow({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
   title: {
-    default: "Selryn — Proposal follow-up for small B2B agencies",
+    default: "Selryn — Know exactly who to contact first",
     template: "%s · Selryn",
   },
   description:
-    "A lightweight follow-up assistant for small B2B agencies. Selryn reads the email history on your deals, finds the proposals that have gone quiet, says why each one needs you, and drafts the follow-up for you to approve. No CRM to replace, and nothing sends without you.",
+    "AI sales prioritization for small growth agencies that sell proposals to B2B tech and SaaS companies. Selryn ranks the clients and prospects you already have, shows why each is worth contacting now, and drafts the first line. Every score shows its evidence, and nothing sends without you.",
   openGraph: {
-    title: "Selryn — Proposal follow-up for small B2B agencies",
+    title: "Selryn — Know exactly who to contact first",
     description:
-      "The demo went well, the proposal went out, and weeks later nobody remembers who owes whom a reply. Selryn finds those deals, says what the records show, and writes the follow-up for you to approve.",
+      "Who to contact. Why now. What to do next. Selryn ranks buyers by dated, sourced signals and separates facts from estimates.",
     siteName: "Selryn",
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // The public site is served in English and French, so the document cannot
+  // declare one of them permanently. Everything behind sign-in resolves to
+  // the default, which is English, because only marketing is translated.
+  const locale = await getLocale();
+
   const page = (
-    <html lang="en">
+    <html lang={locale}>
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${brandNarrow.variable} font-sans`}
       >
