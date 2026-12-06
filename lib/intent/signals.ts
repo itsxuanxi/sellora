@@ -103,6 +103,10 @@ export async function upsertSignal(
       confidenceScore:
         input.confidenceScore ?? CONFIDENCE_SCORE[input.confidence ?? "medium"] ?? 60,
       importanceScore: signalImportance(input.signalType),
+      // Mock-provider rows are demonstration data and say so everywhere;
+      // everything else that arrives here was supplied by a person or a
+      // connected system.
+      evidenceKind: input.sourceKey.startsWith("mock") ? "demo" : "reported",
       contactId: input.contactId ?? null,
       opportunityId: input.opportunityId ?? null,
       normalizedProperties: input.normalizedProperties

@@ -553,6 +553,8 @@ export async function seedSampleData(
         occurredAt,
         confidence: sig.confidence ?? "medium",
         dedupeKey: dedupeKey(sig.type, sig.title, occurredAt),
+        // Sample workspace rows are demonstration data, labelled as such.
+        evidenceKind: "demo",
         expiresAt: new Date(occurredAt.getTime() + ttl * 86_400_000),
         confidenceScore: CONFIDENCE_SCORES[sig.confidence ?? "medium"],
         importanceScore: signalImportance(sig.type),
