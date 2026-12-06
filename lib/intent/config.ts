@@ -14,7 +14,10 @@
 // live deal (demo requested, proposal opened, procurement/legal/security
 // review started, meeting no-show, CRM stage movement, competitor named,
 // prolonged silence). v1/v2 snapshots keep their version and stay readable.
-export const SCORING_CONFIG_VERSION = 3;
+// v4 — added the marketing-need family that agencies sell into: marketing
+// hires, a new marketing leader, a rebrand or relaunch, and a public agency
+// search. v1–v3 snapshots keep their version and stay readable.
+export const SCORING_CONFIG_VERSION = 4;
 
 export type SignalType =
   // ── Behavioural: things the buyer did (strongest, freshest intent) ──
@@ -50,7 +53,12 @@ export type SignalType =
   | "hard_to_fill_role" // a role in a hard-to-hire specialty
   | "headcount_growth" // employee count growing quickly
   | "leadership_change" // new exec in the buying centre
-  | "product_launch"; // shipped something that changes their needs
+  | "product_launch" // shipped something that changes their needs
+  // ── Marketing need: what a growth/marketing agency sells into ──
+  | "marketing_hire" // hiring marketing, growth or demand-gen roles
+  | "marketing_leader_change" // new CMO / VP or Head of Marketing / Growth
+  | "rebrand_or_relaunch" // rebrand, new website, repositioning
+  | "agency_search"; // publicly looking for an agency or issuing an RFP
 
 /** Behavioural signals are what the *buyer* did; firmographic signals are
  * what happened *to* the company. The UI groups the timeline by this. */
@@ -98,6 +106,10 @@ export const FIRMOGRAPHIC_SIGNALS: SignalType[] = [
   "headcount_growth",
   "leadership_change",
   "product_launch",
+  "marketing_hire",
+  "marketing_leader_change",
+  "rebrand_or_relaunch",
+  "agency_search",
 ];
 
 export const SIGNAL_TYPES: SignalType[] = [
@@ -145,6 +157,10 @@ export const SIGNAL_LABELS: Record<SignalType, string> = {
   headcount_growth: "Headcount growing quickly",
   leadership_change: "Leadership change in the buying centre",
   product_launch: "Launched a new product",
+  marketing_hire: "Hiring for marketing or growth",
+  marketing_leader_change: "New marketing leader",
+  rebrand_or_relaunch: "Rebrand or website relaunch",
+  agency_search: "Looking for an agency",
 };
 
 /** Base points awarded when a signal of this type is present and fresh.
@@ -187,6 +203,11 @@ export const SIGNAL_WEIGHTS: Record<SignalType, number> = {
   product_launch: 12,
   headcount_growth: 10,
   new_region: 10,
+  // marketing need — what an agency is actually hired for
+  agency_search: 30,
+  marketing_leader_change: 22,
+  marketing_hire: 18,
+  rebrand_or_relaunch: 16,
 };
 
 /**
@@ -239,6 +260,10 @@ export const SIGNAL_TTL_DAYS: Record<SignalType, number> = {
   new_region: 120,
   leadership_change: 120,
   product_launch: 90,
+  agency_search: 60,
+  marketing_leader_change: 120,
+  marketing_hire: 60,
+  rebrand_or_relaunch: 90,
 };
 
 /** Confidence starts here and is downgraded by the rules below. */
