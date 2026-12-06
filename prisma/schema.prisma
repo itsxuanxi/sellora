@@ -1771,7 +1771,7 @@ model AgentRun {
   id           String       @id @default(cuid())
   orgId        String
   org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  kind         String // discover | research | monitor | recover
+  kind         String // discover | research | monitor | recover | draft
   trigger      String // manual | schedule
   status       String       @default("RUNNING") // RUNNING | DONE | FAILED | STOPPED_BUDGET | STOPPED_LIMIT | SKIPPED
   goal         String
@@ -1881,7 +1881,7 @@ model BuyerDraft {
   body          String
   toAddress     String?
   evidenceIds   String // JSON array of BuyingSignal ids the copy cites
-  status        String       @default("DRAFT") // DRAFT | APPROVED | REJECTED | SENT
+  status        String       @default("DRAFT") // DRAFT | APPROVED | REJECTED | SENT | FAILED
   aiSource      String? // claude | local
   agentRunId    String?
   approvedBy    String?

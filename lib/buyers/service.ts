@@ -215,11 +215,11 @@ export async function runBuyerAgent(req: RunRequest): Promise<RunOutcome> {
     }
   }
   if (account) {
-    await db.account.update({ where: { id: account.id }, data: { lastMonitoredAt: now, researchedAt: now } });
+    await db.account.update({ where: { id: account.id, orgId: req.orgId }, data: { lastMonitoredAt: now, researchedAt: now } });
   }
 
   await db.agentRun.update({
-    where: { id: run.id },
+    where: { id: run.id, orgId: req.orgId },
     data: {
       status: result.status,
       summary: result.summary,
@@ -414,7 +414,7 @@ export async function rescoreBuyer(orgId: string, accountId: string, now = new D
   });
 
   await db.account.update({
-    where: { id: accountId },
+    where: { id: accountId, orgId },
     data: {
       buyerScore: score.score,
       buyerScoreConfidence: score.confidence,

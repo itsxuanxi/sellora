@@ -24,6 +24,10 @@ const ROOTS = [
   path.join(process.cwd(), "lib", "import"),
   path.join(process.cwd(), "app", "(app)", "dashboard"),
   path.join(process.cwd(), "app", "(app)", "opportunities"),
+  path.join(process.cwd(), "lib", "buyers"),
+  path.join(process.cwd(), "app", "(app)", "buyers"),
+  // app/api/cron/buyers is deliberately absent: it is the system worker that
+  // enumerates workspaces, then hands each orgId to the scoped service above.
 ];
 
 function sourceFiles(dir: string): string[] {

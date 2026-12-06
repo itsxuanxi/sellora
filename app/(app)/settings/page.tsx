@@ -10,6 +10,7 @@ import {
   ProfileForm,
 } from "@/components/settings/settings-forms";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AgentSettingsForm } from "@/components/buyers/controls";
 import { isClerkEnabled, requireSession } from "@/lib/auth";
 import { billingMode, isStripeEnabled, planOf, resolvePlanId } from "@/lib/billing";
 import { db } from "@/lib/db";
@@ -146,6 +147,18 @@ export default async function SettingsPage({
         </TabsContent>
 
         <TabsContent value="api-keys">
+          <section id="agent" className="mb-10 max-w-xl rounded-2xl border border-border/70 bg-card p-6">
+            <h2 className="text-base font-semibold">Buyer intelligence agent</h2>
+            <p className="mt-1 mb-5 text-sm text-muted-foreground">
+              Claude powers research, discovery and drafts. Every run is logged on the Agent page with its cost, and stops before exceeding your budget.
+            </p>
+            <AgentSettingsForm
+              hasKey={Boolean(settings?.anthropicApiKey)}
+              envKey={Boolean(process.env.ANTHROPIC_API_KEY)}
+              budgetCents={settings?.aiMonthlyBudgetCents ?? 2000}
+              monitoring={settings?.agentMonitoring ?? true}
+            />
+          </section>
           <ApiKeysForm
             hasOpenAi={Boolean(settings?.openaiApiKey)}
             hasResend={Boolean(settings?.resendApiKey)}

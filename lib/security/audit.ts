@@ -40,7 +40,16 @@ export type AuditAction =
   | "member.role_changed"
   | "member.removed"
   // Identity decisions that alter what Selryn believes
-  | "identity.manual_override";
+  | "identity.manual_override"
+  // Buyer Intelligence Agent
+  | "agent.run_requested"
+  | "buyer.accepted"
+  | "buyer.dismissed"
+  | "buyer.draft_sent"
+  | "scoring.profile_applied"
+  | "scoring.profile_rejected"
+  | "scoring.profile_reverted"
+  | "settings.ai_updated";
 
 export interface AuditEntry {
   orgId: string;

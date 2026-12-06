@@ -25,6 +25,7 @@ import {
 
 export interface RecoveryItem {
   opportunityId: string;
+  accountId: string;
   accountName: string;
   amount: number | null;
   currency: string;
@@ -57,6 +58,7 @@ export async function getRecoveryCandidates(
       closedAt: true,
       lostReason: true,
       lastInteractionAt: true,
+      accountId: true,
       account: { select: { name: true } },
       primaryContact: { select: { id: true, name: true, email: true } },
     },
@@ -68,7 +70,8 @@ export async function getRecoveryCandidates(
 
   const ids = opportunities.map((o) => o.id);
 
-  const [events, exclusions, facts] = await Promise.all([
+  const accountIds = [...new Set(opportunities.map((o) => o.accountId))];
+  const [events, exclusions, facts, signals] = await Promise.all([
     db.revenueEvent.findMany({
       where: { orgId, opportunityId: { in: ids } },
       orderBy: { occurredAt: "desc" },
@@ -82,7 +85,17 @@ export async function getRecoveryCandidates(
     }),
     exclusionsForOpportunities(orgId, ids),
     factsForOpportunities(orgId, ids),
+    db.buyingSignal.findMany({
+      where: { orgId, accountId: { in: accountIds }, expired: false },
+      select: { id: true, accountId: true, signalType: true, title: true, occurredAt: true, evidenceKind: true },
+    }),
   ]);
+  const signalsByAccount = new Map<string, typeof signals>();
+  for (const s of signals) {
+    const list = signalsByAccount.get(s.accountId) ?? [];
+    list.push(s);
+    signalsByAccount.set(s.accountId, list);
+  }
 
   const byOpportunity = new Map<string, typeof events>();
   for (const e of events) {
@@ -122,6 +135,7 @@ export async function getRecoveryCandidates(
       postponedUntil,
       exclusions: (exclusions.get(opp.id) ?? []) as ExclusionReason[],
       evidenceIds: rows.slice(0, 3).map((e) => e.id),
+      signals: signalsByAccount.get(opp.accountId) ?? [],
     };
 
     const verdict = evaluateRecovery(candidate, now);
@@ -133,6 +147,7 @@ export async function getRecoveryCandidates(
 
     eligible.push({
       opportunityId: opp.id,
+      accountId: opp.accountId,
       accountName: opp.account.name,
       amount: candidate.amount,
       currency: opp.currency,

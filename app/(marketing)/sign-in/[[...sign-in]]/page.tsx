@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function SignInPage() {
   if (!isClerkEnabled) {
     const { signedIn } = await getAuthState();
-    if (signedIn) redirect("/dashboard");
+    if (signedIn) redirect("/buyers");
     return (
       <div className="flex min-h-[80svh] items-center justify-center px-5 pb-16 pt-28">
         <AuthForm mode="sign-in" googleEnabled={isGoogleEnabled} />
@@ -20,7 +20,7 @@ export default async function SignInPage() {
 
   return (
     <div className="flex min-h-[70svh] items-center justify-center px-5 pt-24 pb-16">
-      <SignIn fallbackRedirectUrl="/dashboard" />
+      <SignIn fallbackRedirectUrl="/buyers" />
     </div>
   );
 }

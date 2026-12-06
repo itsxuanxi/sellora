@@ -6,11 +6,19 @@
  * than only a code review. `components/app/sidebar-nav.tsx` renders it and
  * owns the icons.
  *
- * Three primary entries, one per capability:
+ * The primary entries follow the agency's buyer workflow —
+ * Discover → Research → Identify → Prioritize → Re-engage → Learn:
  *
- *   Today     which deals need me now, why, and what to do  (decisions)
- *   Deals     one opportunity: its risks, evidence, history (detection)
- *   Outcomes  what we did, what came back, what moved       (learning)
+ *   Buyers      who to contact next, why now, and the evidence (identify + prioritize)
+ *   Recovery    dormant buyers with a specific reason to reconnect (re-engage)
+ *   Follow-ups  live proposals going quiet, and what to send       (decisions)
+ *   Deals       one opportunity: its risks, evidence, history     (detection)
+ *   Outcomes    what we did, what came back, what moved           (learning)
+ *
+ * Buyers is the entry point since the Buyer Intelligence Agent: an agency's
+ * scarcest input is knowing who to talk to next, before any deal exists.
+ * The old "Today" page keeps its route (/dashboard) as Follow-ups, so every
+ * bookmark and the guided demo still land on it.
  *
  * And two supporting ones, which are infrastructure rather than capabilities:
  *
@@ -39,13 +47,17 @@ export interface NavDestination {
 
 /** The three capabilities. */
 export const NAV_DESTINATIONS: NavDestination[] = [
-  { name: "Today", href: "/dashboard", answers: "Who needs a follow-up now, and what should it say?" },
+  { name: "Buyers", href: "/buyers", answers: "Who should I contact next, why now, and how do we know?" },
+  { name: "Recovery", href: "/recovery", answers: "Which quiet buyers have a real reason to hear from us again?" },
+  { name: "Follow-ups", href: "/dashboard", answers: "Who needs a follow-up now, and what should it say?" },
   { name: "Deals", href: "/opportunities", answers: "What is the risk on this deal, and what is the evidence?" },
   { name: "Outcomes", href: "/outcomes", answers: "What did we do, what came back, and what moved?" },
 ];
 
 /** Infrastructure. Present in the rail, below a divider, not a capability. */
 export const NAV_SUPPORTING: NavDestination[] = [
+  { name: "Agent", href: "/agent", answers: "What did the agent do, how was it checked, and what did it cost?" },
+  { name: "ICP", href: "/icp", answers: "Who are we looking for, and who do we never target?" },
   { name: "Integrations", href: "/integrations", answers: "Where does this data come from?" },
   { name: "Settings", href: "/settings", answers: "How is this workspace configured?" },
 ];
@@ -80,14 +92,11 @@ export const REDIRECTED_NAV_HREFS: Record<string, string> = {
  * eligibility rules and the set-aside reasons that page exists to show.
  */
 export const RETIRED_NAV_HREFS = [
-  "/recovery",
   "/recover",
   "/signals",
   "/campaigns",
   "/insights",
   "/accounts",
   "/prospects",
-  "/icp",
-  "/agent",
   "/intent",
 ];

@@ -8,6 +8,10 @@
     {
       "path": "/api/cron/notifications",
       "schedule": "0 14 * * *"
+    },
+    {
+      "path": "/api/cron/buyers",
+      "schedule": "0 7 * * *"
     }
   ]
 }

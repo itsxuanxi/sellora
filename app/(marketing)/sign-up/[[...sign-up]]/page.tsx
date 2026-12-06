@@ -46,7 +46,7 @@ export default async function SignUpPage({
 
   if (!isClerkEnabled) {
     const { signedIn } = await getAuthState();
-    if (signedIn) redirect("/dashboard");
+    if (signedIn) redirect("/buyers");
     return (
       <div className="flex min-h-[80svh] flex-col items-center justify-center px-5 pb-16 pt-28">
         {banner}
@@ -58,7 +58,7 @@ export default async function SignUpPage({
   return (
     <div className="flex min-h-[70svh] flex-col items-center justify-center px-5 pb-16 pt-24">
       {banner}
-      <SignUp fallbackRedirectUrl="/dashboard" />
+      <SignUp fallbackRedirectUrl="/buyers" />
     </div>
   );
 }

@@ -13,10 +13,10 @@ import {
  * worth asserting are its shape and its honesty — not its styling.
  */
 
-test("the primary navigation is the three capabilities, and only those", () => {
+test("the primary navigation follows the buyer workflow, and only that", () => {
   assert.deepEqual(
     NAV_DESTINATIONS.map((i) => i.name),
-    ["Today", "Deals", "Outcomes"]
+    ["Buyers", "Recovery", "Follow-ups", "Deals", "Outcomes"]
   );
 });
 
@@ -25,7 +25,7 @@ test("infrastructure is separated from the capabilities", () => {
   // them alongside the three made the rail read as five equal things.
   assert.deepEqual(
     NAV_SUPPORTING.map((i) => i.name),
-    ["Integrations", "Settings"]
+    ["Agent", "ICP", "Integrations", "Settings"]
   );
   const primary = new Set(NAV_DESTINATIONS.map((i) => i.href));
   for (const s of NAV_SUPPORTING) {
@@ -33,9 +33,10 @@ test("infrastructure is separated from the capabilities", () => {
   }
 });
 
-test("Today is the entry point", () => {
-  assert.equal(NAV_DESTINATIONS[0].name, "Today");
-  assert.equal(NAV_DESTINATIONS[0].href, "/dashboard");
+test("Buyers is the entry point, and the old Today route survives as Follow-ups", () => {
+  assert.equal(NAV_DESTINATIONS[0].name, "Buyers");
+  assert.equal(NAV_DESTINATIONS[0].href, "/buyers");
+  assert.ok(NAV_DESTINATIONS.some((d) => d.href === "/dashboard"));
 });
 
 test("every destination goes somewhere real and says what it answers", () => {
@@ -85,9 +86,10 @@ test("every redirect lands on a live destination", () => {
 test("the routes that lost a nav slot still have somewhere to be", () => {
   // Each of these was a nav entry once. None may silently vanish: either it
   // forwards, or it is reachable from inside the screen it belongs to.
+  const live = new Set(ALL_NAV_DESTINATIONS.map((i) => i.href));
   for (const former of ["/actions", "/impact", "/recovery"]) {
     const forwarded = former in REDIRECTED_NAV_HREFS;
-    const retired = RETIRED_NAV_HREFS.includes(former);
+    const retired = RETIRED_NAV_HREFS.includes(former) || live.has(former);
     assert.ok(forwarded || retired, `${former} was dropped without a home`);
   }
 });

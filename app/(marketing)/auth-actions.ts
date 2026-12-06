@@ -60,7 +60,7 @@ export async function signUp(input: {
   } catch (err) {
     return actionError(err, "Could not create your account. Please try again.");
   }
-  redirect("/dashboard");
+  redirect("/buyers");
 }
 
 export async function signIn(input: {
@@ -83,7 +83,7 @@ export async function signIn(input: {
   } catch (err) {
     return actionError(err, "Could not sign you in. Please try again.");
   }
-  redirect("/dashboard");
+  redirect("/buyers");
 }
 
 // ── OTP (email / phone verification-code) sign-in ─────────────────────────
@@ -226,7 +226,7 @@ export async function verifyOtp(
   } catch (err) {
     return actionError(err, "Could not verify the code. Please try again.");
   }
-  redirect("/dashboard");
+  redirect("/buyers");
 }
 
 /**
@@ -252,7 +252,7 @@ export async function signInToDemo(
     // outside this try or a successful entry would be reported as a failure.
     return actionError(err, "Could not open the sandbox workspace.");
   }
-  redirect(opts.guided ? "/dashboard?tour=start" : "/dashboard");
+  redirect(opts.guided ? "/dashboard?tour=start" : "/buyers");
 }
 
 export async function signOut(): Promise<void> {

@@ -4,10 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3,
+  Bot,
   Briefcase,
+  History,
   LayoutDashboard,
   Plug,
+  Radar,
   Settings,
+  Target,
 } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { cn } from "@/lib/utils";
@@ -33,7 +37,11 @@ export interface NavItem extends NavDestination {
 }
 
 const ICONS: Record<string, typeof LayoutDashboard> = {
-  Today: LayoutDashboard,
+  Buyers: Radar,
+  Recovery: History,
+  "Follow-ups": LayoutDashboard,
+  Agent: Bot,
+  ICP: Target,
   Deals: Briefcase,
   Outcomes: BarChart3,
   Integrations: Plug,

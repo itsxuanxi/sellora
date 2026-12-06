@@ -41,7 +41,7 @@ export function Sidebar({
 
   return (
     <SidebarShell
-      logoHref="/dashboard"
+      logoHref="/buyers"
       workspaceName={user.orgName}
       nav={<SidebarNav />}
       footer={

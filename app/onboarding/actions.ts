@@ -99,5 +99,5 @@ export async function skipBusinessOnboarding(): Promise<void> {
     create: { orgId: session.orgId, completed: false },
     update: {},
   });
-  redirect("/dashboard");
+  redirect("/buyers");
 }

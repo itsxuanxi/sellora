@@ -122,7 +122,7 @@ export function createPrismaBuyerStore(orgId: string, runId: string): BuyerStore
       if (existing) {
         // Better evidence for a known event upgrades it; equal or worse is a repeat.
         if ((EVIDENCE_RANK[s.evidenceKind] ?? 0) > (EVIDENCE_RANK[existing.evidenceKind] ?? 0)) {
-          await db.buyingSignal.update({ where: { id: existing.id }, data: provenance });
+          await db.buyingSignal.update({ where: { id: existing.id, orgId }, data: provenance });
           return "upgraded";
         }
         return "duplicate";

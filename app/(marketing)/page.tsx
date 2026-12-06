@@ -26,7 +26,7 @@ export default async function HomePage() {
   // Sign-up, not sign-in. Every pricing button — including "Start free" —
   // pointed a brand-new visitor at a form asking for a password they do not
   // have yet.
-  const startHref = signedIn ? "/dashboard" : "/sign-up";
+  const startHref = signedIn ? "/buyers" : "/sign-up";
 
   // Resolved here rather than inside Scenarios: which integrations this
   // deployment can honestly offer depends on its credentials, and Scenarios is
