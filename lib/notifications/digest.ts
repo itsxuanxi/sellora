@@ -16,7 +16,7 @@ import type { NotificationMessage, NotifiedDeal } from "@/lib/notifications/type
  * Composing notifications from the same read models the screens use.
  *
  * Nothing here re-derives a score, a risk or a next action — it calls
- * `loadEnrichedOpportunities` exactly as `/dashboard` does. That is the point:
+ * `loadEnrichedOpportunities` exactly as `/today` does. That is the point:
  * a digest that disagreed with the screen it links to would be worse than no
  * digest, and the only way to guarantee it cannot is to have one source.
  *
@@ -136,7 +136,7 @@ export async function composeDailyDigest(opts: {
       openPipeline: formatMoney(overview.totalOpenPipeline, overview.currency),
       openCount: overview.openCount,
     },
-    primaryUrl: `${appUrl()}/dashboard`,
+    primaryUrl: `${appUrl()}/today`,
     primaryLabel: "Open today's priorities",
   };
 }

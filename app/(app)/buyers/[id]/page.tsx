@@ -66,7 +66,7 @@ export default async function BuyerPage({ params }: { params: Promise<{ id: stri
   return (
     <>
       <Link href="/buyers" className="mb-4 inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-3.5" /> Buyers
+        <ArrowLeft className="size-3.5" /> AI Buyer Agent
       </Link>
 
       <header className="mb-8 flex flex-wrap items-start justify-between gap-6">

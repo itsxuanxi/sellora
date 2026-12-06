@@ -33,6 +33,7 @@ async function assertOwned(orgId: string, opportunityId: string): Promise<boolea
 
 function revalidate(opportunityId: string) {
   revalidatePath("/dashboard");
+  revalidatePath("/today");
   revalidatePath(`/opportunities/${opportunityId}`);
 }
 

@@ -45,6 +45,7 @@ import {
 /** Every revenue screen reads the same derived data, so they all revalidate. */
 function revalidateRevenue(opportunityId?: string) {
   revalidatePath("/dashboard");
+  revalidatePath("/today");
   revalidatePath("/opportunities");
   revalidatePath("/outcomes");
   if (opportunityId) revalidatePath(`/opportunities/${opportunityId}`);

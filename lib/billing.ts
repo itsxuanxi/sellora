@@ -3,6 +3,8 @@ import Stripe from "stripe";
 import type { Organization } from "@prisma/client";
 import { db } from "@/lib/db";
 import {
+  CURRENCY,
+  CURRENCY_PREFIX,
   FREE_PLAN,
   PLAN_TIERS,
   type PaidPlanId,
@@ -26,7 +28,7 @@ export type { PlanId, PaidPlanId };
 export type BillingInterval = "month" | "year";
 
 export interface PlanLimits {
-  prospects: number;
+  accounts: number;
   emailsPerMonth: number;
   campaigns: number;
 }
@@ -43,7 +45,7 @@ export interface PlanDef {
 
 /**
  * Enforceable limits per plan. These are the counters the app actually meters:
- * `prospects` is what the pricing page calls active opportunities, and
+ * `accounts` is what the pricing page calls companies tracked, and
  * `emailsPerMonth` is what it calls AI actions per month — the numbers match
  * the published ones. Seats and data connections are not metered at all, which
  * is why the pricing page now states them as unlimited rather than printing a
@@ -74,7 +76,7 @@ const specOf = (id: PlanId): PlanLimitSpec =>
   id === "free"
     ? FREE_PLAN.limits
     : (PLAN_TIERS.find((t) => t.id === id)?.limits ?? {
-        opportunities: null,
+        companies: null,
         aiActions: null,
       });
 
@@ -84,7 +86,7 @@ const LIMITS: Record<PlanId, PlanLimits> = Object.fromEntries(
     return [
       id,
       {
-        prospects: cap(spec.opportunities),
+        accounts: cap(spec.companies),
         emailsPerMonth: cap(spec.aiActions),
         campaigns: CAMPAIGN_LIMITS[id],
       } satisfies PlanLimits,
@@ -204,6 +206,37 @@ export function priceIdFor(
 }
 
 /**
+ * Price ids this plan and interval used to be sold at.
+ *
+ * When a list price changes, the old Stripe Price does not disappear: every
+ * subscription already on it keeps renewing at the old amount, which is the
+ * promise made to those customers. Stripe will go on sending
+ * `customer.subscription.updated` and `invoice.paid` events carrying that
+ * old price id, and a handler that only knows the current one reads them as
+ * a price it has never heard of.
+ *
+ * Configured as a comma-separated list per plan and interval, e.g.
+ *   STRIPE_PRICE_GROWTH_MONTHLY_LEGACY=price_oldest,price_previous
+ *
+ * These are never charged to anyone new — `priceIdFor` is what checkout
+ * uses, and it never looks here. This is read-side only: it exists so an
+ * existing subscriber's events still resolve to the right plan.
+ */
+export function legacyPriceIdsFor(
+  planId: PaidPlanId,
+  interval: BillingInterval,
+  env: Record<string, string | undefined> = process.env
+): string[] {
+  const key = `STRIPE_PRICE_${planId.toUpperCase()}_${
+    interval === "year" ? "YEARLY" : "MONTHLY"
+  }_LEGACY`;
+  return (env[key] ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+}
+
+/**
  * Whether a configured Stripe Price still agrees with the published one.
  *
  * The whole point of lib/pricing.ts is that the number on the marketing page
@@ -223,8 +256,11 @@ export function priceMatchesPublished(
       reason: `Stripe has ${price.unit_amount ?? "no"} cents for this price and Selryn publishes ${expected.cents}`,
     };
   }
-  if (price.currency !== "usd") {
-    return { ok: false, reason: `Stripe has this price in ${price.currency}, not usd` };
+  if (price.currency !== CURRENCY) {
+    return {
+      ok: false,
+      reason: `Stripe has this price in ${price.currency}, not ${CURRENCY}`,
+    };
   }
   if (price.recurring?.interval !== expected.interval) {
     return {
@@ -233,6 +269,88 @@ export function priceMatchesPublished(
     };
   }
   return { ok: true };
+}
+
+/**
+ * The plan and interval a Stripe price represents - the inverse of
+ * `priceIdFor`.
+ *
+ * Needed because a subscription's metadata is not a reliable record of what
+ * the customer is currently paying for. We set that metadata once, at
+ * checkout, and Stripe carries it forward unchanged when the price on the
+ * subscription changes afterwards - which is exactly what the Billing Portal
+ * does when someone switches monthly to yearly, or Starter to Pro. Read
+ * metadata after that and you get the plan they *started* on.
+ *
+ * The price on the subscription item is the thing the customer is actually
+ * billed for, so it is what we resolve from. Metadata stays as the fallback
+ * for subscriptions created before any Price was configured, whose inline
+ * price_data produced an id that matches none of ours.
+ *
+ * Deliberately makes no assumption about Stripe Products: a plan's monthly
+ * and yearly prices may live under entirely separate Products, so only the
+ * price ids are compared.
+ */
+export function planFromPriceId(
+  priceId: string | null | undefined,
+  env: Record<string, string | undefined> = process.env
+): { planId: PaidPlanId; interval: BillingInterval } | null {
+  if (!priceId) return null;
+  for (const tier of PLAN_TIERS) {
+    if (!tier.selfServe || tier.customPrice) continue;
+    const planId = tier.id as PaidPlanId;
+    for (const interval of ["month", "year"] as BillingInterval[]) {
+      if (priceIdFor(planId, interval, env) === priceId) {
+        return { planId, interval };
+      }
+      // A customer who bought at the old list price is still on that plan.
+      // Without this, a price change turns every existing subscriber's next
+      // event into an unrecognised price, and the handler falls back to the
+      // metadata written at their checkout — which the Billing Portal does
+      // not update, so a grandfathered customer who switches cycle would be
+      // recorded on the wrong one.
+      if (legacyPriceIdsFor(planId, interval, env).includes(priceId)) {
+        return { planId, interval };
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * What a live subscription is actually billed, read from Stripe.
+ *
+ * Not the published price. After a list price changes, an existing customer
+ * keeps renewing on the Price they bought — that is the promise — so the
+ * published figure is the wrong number to show them. The billing page used
+ * to render `PLAN_TIERS` for whichever plan the org was on, which meant the
+ * day a price dropped, every grandfathered customer was told they pay the
+ * new, lower amount. The invoice would then say otherwise.
+ *
+ * Returns null when there is nothing to read: no key, no subscription, a
+ * simulated one, or Stripe being unreachable. Callers fall back to the
+ * published price, which is correct for everyone who bought at it.
+ */
+export async function subscriptionAmount(
+  stripeSubscriptionId: string | null
+): Promise<{ cents: number; currency: string; interval: string } | null> {
+  if (!stripeSubscriptionId || stripeSubscriptionId.startsWith("sim_")) return null;
+  const stripe = getStripe();
+  if (!stripe) return null;
+  try {
+    const sub = await stripe.subscriptions.retrieve(stripeSubscriptionId);
+    const price = sub.items.data[0]?.price;
+    if (!price?.unit_amount || !price.recurring) return null;
+    return {
+      cents: price.unit_amount,
+      currency: price.currency,
+      interval: price.recurring.interval,
+    };
+  } catch {
+    // A billing page that throws because Stripe is slow is worse than one
+    // that shows the list price.
+    return null;
+  }
 }
 
 /**
@@ -284,7 +402,7 @@ export function planOf(org: Organization): PlanDef {
 }
 
 export function formatPrice(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`;
+  return `${CURRENCY_PREFIX}${(cents / 100).toFixed(2)}`;
 }
 
 /** Checks a plan limit before creating a resource. Returns an error string or null. */
@@ -297,8 +415,12 @@ export async function checkPlanLimit(
   if (!Number.isFinite(limit)) return null;
 
   let current = 0;
-  if (kind === "prospects") {
-    current = await db.prospect.count({ where: { orgId: org.id } });
+  if (kind === "accounts") {
+    // Sample rows are not the customer's, and a company that is already a
+    // customer is not one Selryn is working to win.
+    current = await db.account.count({
+      where: { orgId: org.id, isSample: false, opportunities: { none: { stage: "WON" } } },
+    });
   } else if (kind === "campaigns") {
     current = await db.campaign.count({ where: { orgId: org.id } });
   } else {
@@ -316,8 +438,8 @@ export async function checkPlanLimit(
 
   if (current >= limit) {
     const noun =
-      kind === "prospects"
-        ? "prospects"
+      kind === "accounts"
+        ? "companies"
         : kind === "campaigns"
           ? "campaigns"
           : "emails this month";

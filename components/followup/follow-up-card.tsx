@@ -18,7 +18,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatMoney } from "@/lib/revenue/money";
-import { handleFollowUp } from "@/app/(app)/dashboard/followup-actions";
+import { handleFollowUp } from "@/app/(app)/today/followup-actions";
 import { DraftDialog } from "@/components/followup/draft-dialog";
 import type { EvidenceKind, FollowUpRule } from "@/lib/followup/rules";
 import {

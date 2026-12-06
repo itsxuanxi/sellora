@@ -132,6 +132,7 @@ export async function commitDealImport(
 
     revalidatePath("/opportunities");
     revalidatePath("/dashboard");
+  revalidatePath("/today");
 
     return { ok: true, data: { ...report, skipped: parsed.errors.length } };
   } catch (e) {

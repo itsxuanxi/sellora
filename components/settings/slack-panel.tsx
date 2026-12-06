@@ -176,6 +176,10 @@ export function SlackPanel({
           <div className="flex flex-wrap items-center gap-2">
             {!connected ? (
               <Button asChild disabled={!canManage}>
+                {/* An OAuth redirect to a route handler: a client-side <Link>
+                    would try to render it as a page. The lint rule misreads it
+                    because the [[...sign-in]] catch-all pages match any path. */}
+                {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
                 <a href="/api/integrations/slack/connect">
                   <MessagesSquare className="size-3.5" />
                   Add to Slack

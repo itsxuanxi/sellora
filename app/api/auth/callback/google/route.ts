@@ -57,7 +57,7 @@ export async function GET(req: NextRequest) {
     }
 
     const { token, expiresAt } = await createSessionRecord(user.id);
-    const res = NextResponse.redirect(new URL("/buyers", origin));
+    const res = NextResponse.redirect(new URL("/dashboard", origin));
     res.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(expiresAt));
     res.cookies.delete(GOOGLE_STATE_COOKIE);
     return res;

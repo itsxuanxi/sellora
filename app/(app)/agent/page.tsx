@@ -189,7 +189,7 @@ export default async function AgentPage() {
         <SectionLabel>Agent runs</SectionLabel>
         {activity.runs.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No runs yet. Start one from <Link href="/buyers" className="text-primary hover:underline">Buyers</Link>.
+            No runs yet. Start one from the <Link href="/buyers" className="text-primary hover:underline">AI Buyer Agent</Link>.
           </p>
         ) : (
           <div className="space-y-2">

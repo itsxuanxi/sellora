@@ -1,5 +1,7 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse, type NextRequest } from "next/server";
+import createIntlMiddleware from "next-intl/middleware";
+import { routing } from "@/lib/i18n/routing";
 
 const clerkEnabled = Boolean(
   process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY
@@ -12,6 +14,10 @@ const SESSION_COOKIE = "selryn_session";
 const isProtectedRoute = createRouteMatcher([
   "/dashboard(.*)",
   "/buyers(.*)",
+  "/discovery(.*)",
+  "/next-actions(.*)",
+  "/today(.*)",
+  "/outcomes(.*)",
   "/prospects(.*)",
   "/campaigns(.*)",
   "/pipeline(.*)",
@@ -85,6 +91,45 @@ function canonicalRedirect(req: NextRequest): NextResponse | null {
   return NextResponse.redirect(url, 308);
 }
 
+const intlMiddleware = createIntlMiddleware(routing);
+
+/**
+ * Paths the public site owns, and the only ones a locale prefix applies to.
+ *
+ * Listed rather than inferred, because the alternative — "everything that is
+ * not a protected route" — hands the locale layer every URL the app has not
+ * defined yet. The first time someone adds /webhooks or /status it would be
+ * matched as a locale, and the failure would look like a routing bug rather
+ * than a missing entry here.
+ */
+const isMarketingRoute = createRouteMatcher([
+  "/",
+  "/product",
+  "/how-it-works",
+  "/pricing",
+  "/demo(.*)",
+  "/request-demo(.*)",
+  "/sign-in(.*)",
+  "/sign-up(.*)",
+  "/privacy(.*)",
+  "/security(.*)",
+  "/terms(.*)",
+  // The same pages under a locale prefix.
+  "/(en|fr)",
+  "/(en|fr)/(.*)",
+]);
+
+/**
+ * Runs the locale layer, but only over the public site.
+ *
+ * next-intl's own middleware rewrites and sets the cookie that remembers a
+ * visitor's choice. Letting it see /dashboard or /api would have it treat
+ * those as unprefixed default-locale paths and rewrite them too.
+ */
+function localize(req: NextRequest): NextResponse | null {
+  return isMarketingRoute(req) ? intlMiddleware(req) : null;
+}
+
 /**
  * With Clerk keys, Clerk owns route protection. Without them, the built-in
  * auth applies a fast cookie-presence check here; full session validation
@@ -100,6 +145,9 @@ export default clerkEnabled
       const moved = canonicalRedirect(req);
       if (moved) return moved;
       if (isProtectedRoute(req)) await auth.protect();
+      // After protection, so a signed-out visitor to a protected path is sent
+      // to sign-in rather than being rewritten into a locale first.
+      return localize(req) ?? NextResponse.next();
     })
   : (req: NextRequest) => {
       const moved = canonicalRedirect(req);
@@ -107,7 +155,7 @@ export default clerkEnabled
       if (isProtectedRoute(req) && !req.cookies.get(SESSION_COOKIE)) {
         return NextResponse.redirect(new URL("/sign-in", req.url));
       }
-      return NextResponse.next();
+      return localize(req) ?? NextResponse.next();
     };
 
 export const config = {

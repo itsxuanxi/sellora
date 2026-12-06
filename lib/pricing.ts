@@ -17,8 +17,8 @@
  * security, compliance or integration capability is claimed before it ships.
  *
  * ── One meter, not four ──────────────────────────────────────────────────
- * A plan is chosen on exactly one number: how many opportunities Selryn is
- * actively working. Seats and data connections are unlimited everywhere (see
+ * A plan is chosen on exactly one number: how many companies Selryn is
+ * tracking and scoring. Seats and data connections are unlimited everywhere (see
  * UNIVERSAL_CAPACITY), and the monthly AI-action allowance is stated as an
  * inclusion rather than a limit.
  *
@@ -60,7 +60,7 @@ export interface PlanFeature {
  * makes for prices.
  */
 export interface PlanLimitSpec {
-  opportunities: number | null;
+  companies: number | null;
   aiActions: number | null;
 }
 
@@ -115,24 +115,25 @@ export const PLAN_TIERS: PlanTier[] = [
   {
     id: "starter",
     name: "Starter",
-    monthlyCents: 9900,
-    yearlyCents: 99000,
+    monthlyCents: 3900,
+    yearlyCents: 39000,
     customPrice: false,
     selfServe: true,
     mostPopular: false,
-    audience: "For an agency owner chasing their own proposals.",
-    limits: { opportunities: 150, aiActions: 1_000 },
+    audience: "For a founder or small team prioritising its own pipeline.",
+    limits: { companies: 150, aiActions: 1_000 },
     headline: {
-      label: "Active opportunities",
+      label: "Companies tracked",
       detail:
-        "Live deals Selryn is watching for you. Closed and archived deals don't count.",
+        "Companies Selryn is scoring for you. Sample data and existing customers don't count.",
     },
     features: [
-      { label: "Today's follow-ups, ordered by what is overdue" },
-      { label: "The records behind every risk, with dates" },
-      { label: "Drafted follow-ups you edit and approve" },
-      { label: "Spreadsheet import, re-importable without duplicates" },
-      { label: "Outcome history: advice, action, reply" },
+      { label: "Buyers ranked by intent, with dated proof" },
+      { label: "Facts and estimates, clearly labelled" },
+      { label: "Fit checks and likely decision-makers" },
+      { label: "Drafts you edit and approve — nothing sends itself" },
+      { label: "Signal CSV import, re-importable without duplicates" },
+      { label: "Deal follow-ups and outcome history" },
       { label: "Email support" },
     ],
     cta: { label: "Get Starter", kind: "signup" },
@@ -141,15 +142,15 @@ export const PLAN_TIERS: PlanTier[] = [
   {
     id: "growth",
     name: "Pro",
-    monthlyCents: 29900,
-    yearlyCents: 299000,
+    monthlyCents: 9900,
+    yearlyCents: 99000,
     customPrice: false,
     selfServe: true,
     mostPopular: true,
-    audience: "For an agency where more than one person owns proposals.",
-    limits: { opportunities: 750, aiActions: 3_000 },
+    audience: "For a team where more than one person sells.",
+    limits: { companies: 750, aiActions: 3_000 },
     headline: {
-      label: "Active opportunities",
+      label: "Companies tracked",
       detail: "Five times Starter's capacity, plus the daily digest and alerts.",
     },
     features: [
@@ -172,15 +173,15 @@ export const PLAN_TIERS: PlanTier[] = [
     selfServe: false,
     mostPopular: false,
     audience:
-      "For agencies past 750 live proposals, or with requirements of their own.",
-    limits: { opportunities: null, aiActions: null },
+      "For teams tracking more than 750 companies, or with requirements of their own.",
+    limits: { companies: null, aiActions: null },
     headline: {
-      label: "Active opportunities",
+      label: "Companies tracked",
       detail: "No cap, sized to your pipeline rather than to a tier.",
     },
     features: [
       { label: "Everything in Pro" },
-      { label: "No cap on active opportunities" },
+      { label: "No cap on companies tracked" },
       { label: "Onboarding help with your first import" },
       { label: "A named contact, not a queue" },
       { label: "Service-level agreement", planned: true },
@@ -221,7 +222,20 @@ export const UNIVERSAL_CAPACITY = {
  * no clock to run out, and the upgrade prompt fires at the limit, when the
  * buyer is engaged and holding evidence.
  */
-const FREE_LIMITS: PlanLimitSpec = { opportunities: 25, aiActions: 100 };
+const FREE_LIMITS: PlanLimitSpec = { companies: 25, aiActions: 100 };
+
+/**
+ * Where a "start on this plan" button goes.
+ *
+ * The pricing table and the navbar both offer the free plan, and they have
+ * to offer the same thing: the same URL, carrying the same plan, so a
+ * visitor who presses either one is started on the plan they pressed. A
+ * signed-in reader is sent to their dashboard instead, where a plan
+ * parameter would mean nothing.
+ */
+export function startPlanHref(plan: string, base = "/sign-up"): string {
+  return base === "/sign-up" ? `${base}?plan=${plan}` : base;
+}
 
 export const FREE_PLAN = {
   name: "Free",
@@ -235,7 +249,7 @@ export const FREE_PLAN = {
   /** Built from the limits above rather than typed beside them, so the
    *  sentence cannot end up quoting a number the app does not enforce. */
   summary:
-    `Track ${capacityLabel(FREE_LIMITS.opportunities)} active opportunities and ` +
+    `Track ${capacityLabel(FREE_LIMITS.companies)} companies and ` +
     `${capacityLabel(FREE_LIMITS.aiActions)} AI actions a month, with your whole ` +
     `team included. Spreadsheet import, same as every plan.`,
 };
@@ -243,14 +257,14 @@ export const FREE_PLAN = {
 /** The three terms a buyer stalls on, answered where they stall. */
 export const METRIC_DEFINITIONS: { term: string; definition: string }[] = [
   {
-    term: "Active opportunity",
+    term: "Company tracked",
     definition:
-      "One live deal Selryn is watching for you. Closed and archived deals don't count, so the number only reflects work in flight.",
+      "One company in your workspace — imported, synced or added by hand — that Selryn scores for buying intent. Sample data and companies that are already customers don't count.",
   },
   {
     term: "AI action",
     definition:
-      "One piece of work Selryn does for you — researching an account, scoring a deal, or drafting a follow-up. Reading your deals and ordering today's list are not AI actions and are never counted against the allowance; only work that calls a model is.",
+      "One piece of work Selryn does for you — researching an account or drafting outreach. Scoring a company from signals you imported and ranking your list are not AI actions and are never counted against the allowance; only work that calls a model is.",
   },
   {
     term: "Data connection",
@@ -263,7 +277,7 @@ export const METRIC_DEFINITIONS: { term: string; definition: string }[] = [
     // lib/billing.ts, so the honest answer is that nothing is charged.
     term: "What happens at the limit",
     definition:
-      "Selryn stops taking on new active opportunities and says so in the app. Nothing is deleted, nothing you already have stops working, and there is no overage charge — there is no overage billing in the product at all. You upgrade, or you close some deals.",
+      "Selryn stops taking on new companies and says so in the app. Nothing is deleted, nothing you already have stops working, and there is no overage charge — there is no overage billing in the product at all. You upgrade, or you remove companies you no longer follow.",
   },
 ];
 
@@ -288,16 +302,32 @@ export const YEARLY_SAVING_PERCENT = (() => {
 })();
 
 /** "$99" / "$2,990" — whole dollars, no trailing ".00". */
+/**
+ * The currency Selryn charges in, in one place.
+ *
+ * Every published figure, every Stripe line item and the check that the two
+ * agree all read from here. The alternative - a literal in the formatter, a
+ * second one in the Checkout call, a third in the agreement check - is how a
+ * site ends up advertising one number and charging another, which is the
+ * single most expensive class of bug this file can produce.
+ *
+ * Canadian dollars. The prefix is written out rather than left as a bare "$"
+ * because an unqualified dollar sign reads as USD to most of the web, and
+ * CA$99 and US$99 are not the same price.
+ */
+export const CURRENCY = "cad";
+export const CURRENCY_PREFIX = "CA$";
+
 export function formatDollars(cents: number): string {
-  return `$${(cents / 100).toLocaleString("en-US", {
+  return `${CURRENCY_PREFIX}${(cents / 100).toLocaleString("en-US", {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   })}`;
 }
 
-/** "$82.50" — always two decimals, for the yearly-to-monthly equivalent. */
+/** "CA$82.50" — always two decimals, for the yearly-to-monthly equivalent. */
 export function formatDollarsExact(cents: number): string {
-  return `$${(cents / 100).toLocaleString("en-US", {
+  return `${CURRENCY_PREFIX}${(cents / 100).toLocaleString("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;

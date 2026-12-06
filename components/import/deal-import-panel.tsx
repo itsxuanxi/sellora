@@ -233,7 +233,7 @@ export function DealImportPanel({ templateCsv }: { templateCsv: string }) {
           {result.created + result.updated > 0 ? (
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <Button asChild size="sm">
-                <Link href="/dashboard">See what needs a follow-up</Link>
+                <Link href="/today">See what needs a follow-up</Link>
               </Button>
               <Button asChild size="sm" variant="outline">
                 <Link href="/opportunities">View all deals</Link>
@@ -242,7 +242,7 @@ export function DealImportPanel({ templateCsv }: { templateCsv: string }) {
           ) : (
             <p className="mt-3 text-[13px]">
               Nothing changed, so Today looks the same as before.{" "}
-              <Link href="/dashboard" className="font-medium underline underline-offset-4">
+              <Link href="/today" className="font-medium underline underline-offset-4">
                 Open Today
               </Link>
               .

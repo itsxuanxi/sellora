@@ -3,15 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  BarChart3,
   Bot,
-  Briefcase,
-  History,
   LayoutDashboard,
-  Plug,
   Radar,
+  Send,
   Settings,
-  Target,
+  Users,
 } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { cn } from "@/lib/utils";
@@ -33,25 +30,22 @@ import {
 } from "@/lib/nav";
 
 export interface NavItem extends NavDestination {
-  icon: typeof LayoutDashboard;
+  icon: typeof Radar;
 }
 
-const ICONS: Record<string, typeof LayoutDashboard> = {
-  Buyers: Radar,
-  Recovery: History,
-  "Follow-ups": LayoutDashboard,
-  Agent: Bot,
-  ICP: Target,
-  Deals: Briefcase,
-  Outcomes: BarChart3,
-  Integrations: Plug,
+const ICONS: Record<string, typeof Radar> = {
+  Overview: LayoutDashboard,
+  Buyers: Users,
+  "Intent Signals": Radar,
+  Recommendations: Send,
+  "AI Agent": Bot,
   Settings,
 };
 
 const withIcons = (items: NavDestination[]): NavItem[] =>
-  items.map((d) => ({ ...d, icon: ICONS[d.name] ?? LayoutDashboard }));
+  items.map((d) => ({ ...d, icon: ICONS[d.name] ?? Radar }));
 
-/** The three capabilities. Order and destinations come from lib/nav.ts. */
+/** The dashboard sections. Order and destinations come from lib/nav.ts. */
 export const primaryNav: NavItem[] = withIcons(NAV_DESTINATIONS);
 
 /** Infrastructure, below a divider. */
@@ -94,9 +88,11 @@ function NavLink({
     );
   }
 
+  // Overview is the root of the others, so only an exact match lights it.
   const active =
     resolved.active ??
-    (pathname === resolved.href || pathname.startsWith(resolved.href + "/"));
+    (pathname === resolved.href ||
+      (resolved.href !== "/dashboard" && pathname.startsWith(resolved.href + "/")));
 
   return (
     <Link
@@ -136,10 +132,6 @@ export function SidebarNav({
         />
       ))}
 
-      {/* Infrastructure sits below a divider rather than alongside the three
-          capabilities. Where the data comes from matters enormously and is
-          not a thing anyone opens daily; mixing it into the same list made
-          the rail read as five equal features. */}
       <div className="my-2 border-t border-border/60" />
 
       {supportingNav.map((item) => (

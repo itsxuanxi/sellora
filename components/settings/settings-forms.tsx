@@ -151,7 +151,7 @@ export function CompanyForm({ initial }: { initial: CompanyFormValues }) {
               id="company-website"
               value={form.website}
               onChange={(e) => set("website")(e.target.value)}
-              placeholder="acmelabs.dev"
+              placeholder="youragency.com"
             />
           </div>
           <div className="space-y-1.5">
@@ -178,7 +178,7 @@ export function CompanyForm({ initial }: { initial: CompanyFormValues }) {
             id="company-description"
             value={form.description}
             onChange={(e) => set("description")(e.target.value)}
-            placeholder="Acme Labs builds an AI copilot that helps engineering teams review code 4x faster."
+            placeholder="We run growth marketing for B2B tech and SaaS companies."
             rows={3}
           />
           <p className="text-xs text-muted-foreground">
@@ -202,7 +202,7 @@ export function CompanyForm({ initial }: { initial: CompanyFormValues }) {
               id="sender-email"
               value={form.senderEmail}
               onChange={(e) => set("senderEmail")(e.target.value)}
-              placeholder="alex@acmelabs.dev"
+              placeholder="alex@youragency.com"
             />
             <p className="text-xs text-muted-foreground">
               Must be a verified domain in Resend to send from it.

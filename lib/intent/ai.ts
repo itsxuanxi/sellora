@@ -67,7 +67,27 @@ const INSUFFICIENT_EVIDENCE_BRIEF: IntentBrief = {
   insufficientEvidence: true,
 };
 
-function localIntentBrief(
+/**
+ * What the template may quote to the buyer: public company events, and things
+ * they asked for themselves. Everything else — page views, silences, our own
+ * proposal or CRM activity — says when to write, not what to say. An allow
+ * list, so a new signal type is never quoted by default.
+ */
+const QUOTABLE: ReadonlySet<string> = new Set([
+  "job_surge",
+  "stale_role",
+  "repeated_role_posting",
+  "funding_round",
+  "new_region",
+  "new_hiring_leader",
+  "hard_to_fill_role",
+  "leadership_change",
+  "product_launch",
+  "demo_requested",
+  "security_review_started",
+]);
+
+export function localIntentBrief(
   account: Account,
   contact: Prospect | null,
   org: Organization,
@@ -76,17 +96,20 @@ function localIntentBrief(
 ): IntentBrief {
   const top = evidence[0];
   const label = SIGNAL_LABELS[top.signalType as SignalType] ?? top.signalType;
+  const quotable = evidence.find((e) => QUOTABLE.has(e.signalType));
   const fn = contact ? contact.name.trim().split(/\s+/)[0] : "there";
-  const evidenceLine = evidence
-    .slice(0, 3)
-    .map((e) => `- ${SIGNAL_LABELS[e.signalType as SignalType] ?? e.signalType}${e.evidence ? `: ${e.evidence}` : ""}`)
-    .join("\n");
+  const opening = quotable
+    ? `I'm writing because of something recent at ${account.name}: ${quotable.title.replace(/\.$/, "")}.`
+    : `I wanted to ask whether this is something ${account.name} is looking at right now.`;
+  const pitch = org.description?.trim().replace(/\.?$/, ".") ?? "I thought it might be worth a conversation.";
 
   return {
     accountSummary: `${account.name} shows ${evidence.length} recorded buying signal(s), most recently "${label}"${top.evidence ? ` (${top.evidence})` : ""}.`,
-    recommendedAngle: `Open with the ${label.toLowerCase()} signal directly — it's the most concrete, verifiable reason to reach out right now.`,
-    subject: `Noticed ${account.name} is ${label.toLowerCase()}`,
-    body: `Hi ${fn},\n\nNoticed a few things about ${account.name} recently:\n${evidenceLine}\n\n${org.description?.trim() || `I thought it might be worth a conversation`}.\n\n${cta || "Worth a quick 15-minute call this week?"}\n\nBest,\n${org.senderName ?? "The " + org.name + " team"}`,
+    recommendedAngle: quotable
+      ? `Open with "${quotable.title}" — the most recent thing you can point to.`
+      : "Use the recent activity for timing only. Lead with their problem, not with what you saw them do.",
+    subject: quotable ? `${account.name}: ${quotable.title.replace(/\.$/, "")}` : `A question for ${account.name}`,
+    body: `Hi ${fn},\n\n${opening}\n\n${pitch}\n\n${cta || "Worth a quick 15-minute call this week?"}\n\nBest,\n${org.senderName ?? "The " + org.name + " team"}`,
     insufficientEvidence: false,
   };
 }
@@ -98,14 +121,15 @@ export async function generateIntentBrief(
   evidence: EvidenceItem[],
   cta: string | null,
   tone: string,
-  orgApiKey?: string | null
+  orgApiKey?: string | null,
+  options: { useModel?: boolean } = {}
 ): Promise<{ data: IntentBrief; source: AiSource }> {
   // Structural guarantee against hallucination: no evidence ⇒ no AI call.
   if (evidence.length === 0) {
     return { data: INSUFFICIENT_EVIDENCE_BRIEF, source: "local" };
   }
 
-  const client = getClient(orgApiKey);
+  const client = options.useModel === false ? null : getClient(orgApiKey);
   if (client) {
     try {
       const data = await completeJson<IntentBrief>(

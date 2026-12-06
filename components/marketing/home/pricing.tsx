@@ -7,14 +7,15 @@ import { cn } from "@/lib/utils";
 import { Reveal, Section } from "@/components/marketing/section";
 import {
   FREE_PLAN,
-  allowanceLabel,
-  capacityLabel,
   METRIC_DEFINITIONS,
   PLAN_TIERS,
   UNIVERSAL_CAPACITY,
   UNIVERSAL_FEATURES,
   YEARLY_SAVING_PERCENT,
+  allowanceLabel,
+  capacityLabel,
   displayPrice,
+  startPlanHref,
   type BillingCycle,
   type PlanTier,
 } from "@/lib/pricing";
@@ -52,7 +53,7 @@ const SALES_HREF = "/request-demo";
  * plan parameter would mean nothing.
  */
 function withPlan(href: string, plan: string): string {
-  return href === "/sign-up" ? `${href}?plan=${plan}` : href;
+  return startPlanHref(plan, href);
 }
 const DEMO_HREF = "/request-demo";
 
@@ -68,11 +69,11 @@ export function Pricing({ startHref }: { startHref: string }) {
           Pricing
         </p>
         <h2 className="mt-4 max-w-2xl text-balance text-3xl font-medium leading-[1.12] tracking-tight text-[var(--mkt-ink)] sm:text-4xl md:text-[2.7rem]">
-          Simple pricing that scales with your pipeline, not your headcount.
+          Simple pricing. Your whole team included.
         </h2>
         <p className="mt-5 max-w-2xl text-pretty text-[16px] leading-relaxed text-[var(--mkt-muted)]">
-          One meter: how many live proposals Selryn is watching. Your whole
-          agency is included on every plan, and we don&rsquo;t charge per
+          One meter: how many companies Selryn is tracking. Your whole
+          team is included on every plan, and we don&rsquo;t charge per
           connection.
         </p>
       </Reveal>
@@ -233,7 +234,7 @@ function PlanCard({
       <div className="mt-6 border-t border-[var(--mkt-line)] pt-5">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className="text-[30px] font-medium leading-none tracking-[-0.02em] text-[var(--mkt-ink)]">
-            {capacityLabel(tier.limits.opportunities)}
+            {capacityLabel(tier.limits.companies)}
           </span>
           <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--mkt-muted)]">
             {tier.headline.label}
@@ -356,7 +357,7 @@ function UniversalStrip() {
  * draft is approved and sent, and a reply lands days later — so a two-week
  * clock tends to expire just before the thing that would have convinced
  * anyone. Nothing here starts a timer, and the upgrade prompt fires at the
- * opportunity limit instead, when the buyer is engaged and holding evidence.
+ * company limit instead, when the buyer is engaged and holding evidence.
  */
 function FreeStrip({ startHref }: { startHref: string }) {
   return (
@@ -396,7 +397,7 @@ function FreeStrip({ startHref }: { startHref: string }) {
 /**
  * The three terms a buyer stalls on, answered where they stall.
  *
- * "Closed and archived deals don't count" is the line doing the most work on
+ * "Sample data and existing customers don't count" is the line doing the most work on
  * this page: it is the first question anyone asks silently about a capacity
  * number, and answering it before it is asked reads as confidence.
  */
@@ -458,7 +459,7 @@ function ClosingCta({ startHref }: { startHref: string }) {
 
       <div className="relative">
         <h3 className="mx-auto max-w-2xl text-balance text-3xl font-medium leading-[1.12] tracking-tight text-[#F7F8F5] sm:text-4xl">
-          Find out which of your proposals went quiet.
+          Find out who is actually ready to buy.
         </h3>
         <p className="mx-auto mt-5 max-w-xl text-pretty text-[16px] leading-relaxed text-[#C9CCC7]">
           The demo runs the whole thing on sample data in about three minutes.

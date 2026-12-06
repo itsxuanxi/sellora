@@ -20,7 +20,7 @@ import { formatMicros } from "@/lib/buyers/budget";
 import { getBuyersDashboard } from "@/lib/buyers/queries";
 import { anthropicKeyFor } from "@/lib/buyers/service";
 
-export const metadata = { title: "Buyers" };
+export const metadata = { title: "AI Buyer Agent" };
 // Agent runs are started from this page's server actions and can take a few minutes.
 export const maxDuration = 300;
 
@@ -67,8 +67,8 @@ export default async function BuyersPage() {
 
   const header = (
     <PageHeader
-      title="Buyers"
-      description="Who to contact next, why now, and the evidence behind it — ranked by an explainable score, re-checked as new signals arrive."
+      title="AI Buyer Agent"
+      description="New buyers the agent found on the web, with the source behind every claim — ranked by an explainable score, re-checked as new signals arrive."
     >
       <RescoreButton />
       <DiscoverButton disabledReason={disabledReason} />

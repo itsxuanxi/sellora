@@ -1,165 +1,145 @@
 import Link from "next/link";
-import { CheckCircle2, Plug } from "lucide-react";
+import { redirect } from "next/navigation";
+import { ArrowRight, Radar } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
+import { AutoRefresh } from "@/components/intent/auto-refresh";
+import { WorkspaceReplay } from "@/components/intent/workspace-replay";
+import { BandBadge, SampleTag, ScoreMeter, confidenceText } from "@/components/intent/intent-ui";
 import { requireSession } from "@/lib/auth";
-import { db } from "@/lib/db";
-import { getFollowUps } from "@/lib/followup/queries";
-import { TOP_FOLLOW_UPS } from "@/lib/followup/rules";
-import { FollowUpCard } from "@/components/followup/follow-up-card";
-import { FollowUpList } from "@/components/followup/follow-up-list";
-import { RiskSummary } from "@/components/followup/risk-summary";
-import { summarizeRisks } from "@/lib/risk/map";
-import { TOUR_ACCOUNT, TOUR_CARD_ANCHOR } from "@/lib/tour/steps";
+import { getRankedBuyers } from "@/lib/intent/buyers";
+import { overviewSteps } from "@/lib/intent/overview";
 
-export const metadata = { title: "Today" };
+export const metadata = { title: "Overview" };
+
+/** How many buyers the overview lists before pointing at the full ranking. */
+const TOP = 5;
 
 /**
- * Today — the product's entry point.
- *
- * One question: which deals need me now, why, and what do I do about it? The
- * band at the top is detection (how much is on fire); the list below it is the
- * decision (what to do first). They are on one screen deliberately: a count of
- * problems with no list is an anxiety generator, and a list with no count
- * leaves the reader unsure whether they are looking at all of it.
- *
- * The page leads with three cards because a list of forty is a list nobody
- * works; the rest are one click away rather than hidden. Every card carries
- * the reason, the records behind it, how old those records are, and the work
- * itself — draft, edit, send, or an outline to call from.
- *
- * There is no forecast here. Nothing is ranked by a win probability Selryn
- * estimated, because a seller cannot argue with a number we invented, and
- * nothing is ranked by deal value alone. Ordering comes from the rules in
- * lib/followup/rules.ts: a missed commitment, then an unanswered question,
- * then a silent proposal, then a deal with no agreed next step, then dormancy
- * — with opportunity value breaking ties and data freshness disclosed.
+ * Overview: who to contact first, then the few after them. No charts — each
+ * line is something to act on.
  */
-export default async function TodayPage() {
-  const session = await requireSession();
-
-  const [items, connection, opportunityCount] = await Promise.all([
-    getFollowUps(session.orgId),
-    db.integrationConnection.findFirst({
-      where: { orgId: session.orgId, status: "ACTIVE" },
-      select: { provider: true, lastSyncSucceededAt: true },
-    }),
-    db.opportunity.count({ where: { orgId: session.orgId } }),
-  ]);
-
-  const header = (
-    <PageHeader
-      title="Today"
-      description="Proposals going quiet, why each needs you now, and the next follow-up to send. Ordered by what you can act on today — not by deal size."
-    />
-  );
-
-  // ── Nothing connected yet ──
-  if (!connection && opportunityCount === 0) {
-    return (
-      <>
-        {header}
-        <EmptyState
-          icon={Plug}
-          selly="mug"
-          title="Bring your deals in to see what is slipping"
-          description="Selryn reads your open proposals and the email history on them, then shows which have gone quiet — a follow-up date that passed, a proposal nobody answered, a meeting with no next step — with the records behind each one. A spreadsheet is enough to start; connecting a CRM adds the email history."
-        >
-          <Button asChild>
-            <Link href="/opportunities/import">Import a spreadsheet</Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link href="/integrations">Connect a CRM</Link>
-          </Button>
-        </EmptyState>
-      </>
-    );
+export default async function OverviewPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ buyer?: string; band?: string; tour?: string }>;
+}) {
+  const [session, params] = await Promise.all([requireSession(), searchParams]);
+  // Links from before the buyer list moved to its own section.
+  if (params.buyer || params.band || params.tour) {
+    redirect(`/dashboard/buyers?${new URLSearchParams(params as Record<string, string>)}`);
   }
 
-  // ── Connected, but nothing to do ──
-  if (items.length === 0) {
-    return (
-      <>
-        {header}
-        <EmptyState
-          icon={CheckCircle2}
-          selly="sleep"
-          title="Nothing needs you today"
-          description={
-            opportunityCount === 0
-              ? "No open deals have synced yet. Once your CRM has deals with activity, the ones that go quiet will appear here."
-              : "Every open proposal has been answered, has a future follow-up date, or has nothing specific in the way."
-          }
-        >
-          <Button asChild variant="ghost">
-            <Link href="/opportunities">See all deals</Link>
-          </Button>
-        </EmptyState>
-      </>
-    );
-  }
-
-  const top = items.slice(0, TOP_FOLLOW_UPS);
-  const rest = items.slice(TOP_FOLLOW_UPS);
-
-  // Dates cross the server/client boundary as strings.
-  const serialize = (i: (typeof items)[number]) => ({
-    ...i,
-    lastActivityAt: i.lastActivityAt?.toISOString() ?? null,
-    evidence: i.evidence.map((e) => ({ ...e, occurredAt: e.occurredAt.toISOString() })),
-  });
+  const { buyers } = await getRankedBuyers(session.orgId);
+  const [first, ...rest] = buyers;
+  const ready = buyers.filter((b) => b.stage === "ready").length;
+  const needsYou = buyers.filter((b) => b.stage === "needs_you").length;
 
   return (
     <>
-      {header}
+      <AutoRefresh />
+      <PageHeader
+        title="Overview"
+        description="Who to contact first, why now, and what to do next."
+      >
+        {session.org.isSample && (
+          <Button asChild variant="outline">
+            <Link href="/dashboard/buyers?tour=start">Take the guided tour</Link>
+          </Button>
+        )}
+      </PageHeader>
 
-      <RiskSummary risks={summarizeRisks(items)} total={opportunityCount} />
+      {!first ? (
+        <EmptyState
+          icon={Radar}
+          title="No scored buyers yet"
+          description="Selryn ranks companies it has dated evidence for. Import signals, and your priorities appear here."
+        >
+          <Button asChild>
+            <Link href="/discovery">Add buyers and signals</Link>
+          </Button>
+        </EmptyState>
+      ) : (
+        <div className="space-y-8">
+          {session.org.isSample && <WorkspaceReplay steps={overviewSteps(buyers)} />}
 
-      <section aria-label="Start here" className="space-y-4">
-        <h2 className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
-          Start here
-        </h2>
-        {/* The guided demo anchors on its own deal by name, not on whichever
-            card is first. Pinning it to position sent the visitor into one
-            deal while the next seven steps described another. */}
-        {top.map((item) => (
-          <FollowUpCard
-            key={item.opportunityId}
-            item={serialize(item)}
-            featured
-            tourAnchor={
-              session.org.isSample && item.accountName === TOUR_ACCOUNT
-                ? TOUR_CARD_ANCHOR
-                : undefined
-            }
-          />
-        ))}
-      </section>
+          <section aria-labelledby="first-heading" className="reveal-line rounded-2xl border border-primary/30 bg-card p-5 sm:p-7">
+            <h2 id="first-heading" className="text-xs font-medium uppercase tracking-[0.14em] text-primary">
+              Contact first
+            </h2>
+            <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
+                  {first.name}
+                  {first.isSample && <SampleTag />}
+                </p>
+                <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  Priority #1 <BandBadge band={first.band} /> {confidenceText(first.confidence)}
+                </p>
+              </div>
+              <ScoreMeter score={first.score} band={first.band} size="lg" />
+            </div>
+            <dl className="mt-5 grid gap-4 text-sm md:grid-cols-2">
+              <div className="reveal-line" style={{ animationDelay: "250ms" }}>
+                <dt className="text-xs text-muted-foreground">Why now</dt>
+                <dd className="mt-1">{first.whyNow[0] ?? "No qualifying signals yet."}</dd>
+              </div>
+              <div className="reveal-line" style={{ animationDelay: "500ms" }}>
+                <dt className="text-xs text-muted-foreground">Recommended next action</dt>
+                <dd className="mt-1">{first.next.action}</dd>
+              </div>
+            </dl>
+            <Button asChild className="mt-5">
+              <Link href={`/dashboard/buyers?buyer=${first.id}#profile`}>
+                See evidence and opening message
+                <ArrowRight className="size-4" />
+              </Link>
+            </Button>
+          </section>
 
-      {rest.length > 0 && (
-        <FollowUpList items={rest.map(serialize)} total={items.length} />
-      )}
+          {rest.length > 0 && (
+            <section aria-labelledby="next-heading">
+              <div className="mb-3 flex items-baseline justify-between gap-3">
+                <h2 id="next-heading" className="text-sm font-semibold">Then</h2>
+                <Link href="/dashboard/buyers" className="text-sm text-muted-foreground underline-offset-2 hover:underline">
+                  All {buyers.length} buyers
+                </Link>
+              </div>
+              <ol className="divide-y divide-border/70 overflow-hidden rounded-2xl border border-border/70 bg-card">
+                {rest.slice(0, TOP - 1).map((b, i) => (
+                  <li key={b.id} className="reveal-line" style={{ animationDelay: `${750 + i * 180}ms` }}>
+                    <Link
+                      href={`/dashboard/buyers?buyer=${b.id}#profile`}
+                      className="flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-muted/50 sm:px-5"
+                    >
+                      <span className="w-6 shrink-0 text-xs tabular-nums text-muted-foreground">#{b.rank}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                          {b.name}
+                          {b.isSample && <SampleTag />}
+                        </span>
+                        <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                          {confidenceText(b.confidence)} · {b.whyNow[0] ?? "No qualifying signals yet."}
+                        </span>
+                      </span>
+                      <ScoreMeter score={b.score} band={b.band} />
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
 
-      {/* If the tour's deal is not among the three featured cards, the tour
-          would anchor on nothing. Say where it is rather than letting the
-          coachmark float unanchored over a list. */}
-      {session.org.isSample &&
-        !top.some((i) => i.accountName === TOUR_ACCOUNT) &&
-        items.some((i) => i.accountName === TOUR_ACCOUNT) && (
-          <p className="mt-4 text-[12px] text-muted-foreground">
-            The guided demo follows {TOUR_ACCOUNT}, which is further down
-            today&apos;s list.
+          <p className="text-sm text-muted-foreground">
+            {ready} draft{ready === 1 ? "" : "s"} waiting for your decision
+            {needsYou > 0 ? `, ${needsYou} buyer${needsYou === 1 ? "" : "s"} missing something only you can add` : ""}.{" "}
+            <Link href="/dashboard/recommendations" className="font-medium text-foreground underline underline-offset-2">
+              Review recommendations
+            </Link>
           </p>
-        )}
-
-      <p className="mt-8 text-[12px] leading-relaxed text-muted-foreground">
-Every risk above comes from your own deal records and their email history
-        {connection?.lastSyncSucceededAt && (
-          <> · last synced {new Date(connection.lastSyncSucceededAt).toLocaleString()}</>
-        )}
-        . Deal values are shown only where your CRM holds one.
-      </p>
+        </div>
+      )}
     </>
   );
 }

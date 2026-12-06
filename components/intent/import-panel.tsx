@@ -10,9 +10,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { importSignalsCsv, runMockDetection } from "@/app/(app)/intent/actions";
 
 const CSV_TEMPLATE = `company,domain,industry,region,company_size,signal_type,title,description,evidence,source_url,occurred_at,confidence
-Acme Staffing,acmestaffing.com,Staffing,"Toronto, ON",51-200,job_surge,7 new roles posted this week,Acme posted 7 roles in 7 days,"7 postings, LinkedIn Jobs",https://linkedin.com/jobs/acme,2026-08-15,high`;
+Northwind Software,northwind.example,Developer Tools,"Austin, TX",51-200,job_surge,7 engineering roles posted this week,7 postings in 7 days,"7 postings on the careers page",https://northwind.example/careers,2026-08-15,high`;
 
-export function ImportPanel({ campaignId }: { campaignId: string }) {
+export function ImportPanel({ campaignId }: { campaignId: string | null }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [csvText, setCsvText] = useState("");
@@ -37,7 +37,9 @@ export function ImportPanel({ campaignId }: { campaignId: string }) {
         return;
       }
       toast.success(
-        `${result.data.created} new compan${result.data.created === 1 ? "y" : "ies"}, ${result.data.signals} signal(s) added (${result.data.deduped} already existed).`
+        `${result.data.created} new compan${result.data.created === 1 ? "y" : "ies"}, ${result.data.signals} signal(s) added (${result.data.deduped} already existed).${
+          result.data.drafted > 0 ? ` ${result.data.drafted} draft(s) ready in Next Actions.` : ""
+        }`
       );
       if (result.data.errors.length > 0) {
         toast.warning(`${result.data.errors.length} row(s) skipped — see console.`);
@@ -60,7 +62,9 @@ export function ImportPanel({ campaignId }: { campaignId: string }) {
         return;
       }
       toast.success(
-        `Demo detection ran on ${result.data.created + result.data.matched} compan(ies) — ${result.data.signals} signal(s) generated.`
+        `Demo detection ran on ${result.data.created + result.data.matched} compan(ies) — ${result.data.signals} signal(s) generated.${
+          result.data.drafted > 0 ? ` ${result.data.drafted} draft(s) ready in Next Actions.` : ""
+        }`
       );
       setCompanyNames("");
       router.refresh();
@@ -119,7 +123,7 @@ export function ImportPanel({ campaignId }: { campaignId: string }) {
             value={companyNames}
             onChange={(e) => setCompanyNames(e.target.value)}
             rows={4}
-            placeholder={"One company name per line, e.g.\nAcme Staffing\nBrightpath Recruiting"}
+            placeholder={"One company name per line, e.g.\nNorthwind Software\nBrightpath Systems"}
           />
           <Button onClick={submitMock} disabled={pending} variant="outline">
             <Sparkles className="size-4" />

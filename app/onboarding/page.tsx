@@ -10,12 +10,12 @@ export const dynamic = "force-dynamic";
 export default async function OnboardingPage() {
   const session = await requireSession();
   const icp = await db.icpProfile.findUnique({ where: { orgId: session.orgId } });
-  if (icp?.completed) redirect("/buyers");
+  if (icp?.completed) redirect("/dashboard");
 
   return (
     <div className="flex min-h-svh flex-col items-center bg-background px-5 py-10">
       <div className="mb-10 flex w-full max-w-xl items-center justify-between">
-        <Logo href="/buyers" />
+        <Logo href="/dashboard" />
         <span className="text-xs text-muted-foreground">
           {session.org.name}
         </span>

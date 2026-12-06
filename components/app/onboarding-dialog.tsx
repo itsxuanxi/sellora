@@ -81,7 +81,7 @@ export function OnboardingDialog({
               id="ob-org"
               value={orgName}
               onChange={(e) => setOrgName(e.target.value)}
-              placeholder="Acme Labs"
+              placeholder="Your agency name"
               required
             />
           </div>

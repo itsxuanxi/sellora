@@ -25,7 +25,7 @@ import { rescoreOpportunity } from "@/lib/revenue/opportunities";
  */
 
 function revalidateRevenue(opportunityId: string) {
-  for (const path of ["/dashboard", "/opportunities", "/outcomes"]) {
+  for (const path of ["/dashboard", "/today", "/opportunities", "/outcomes"]) {
     revalidatePath(path);
   }
   revalidatePath(`/opportunities/${opportunityId}`);

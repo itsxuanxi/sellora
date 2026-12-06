@@ -92,7 +92,7 @@ export async function OutcomeSummary() {
           description="Outcomes fills in when you act on a follow-up — not before. Work one from Today and it appears here with the deal it was on, what came back, and whether the deal moved."
         >
           <Button asChild>
-            <Link href="/dashboard">Open Today</Link>
+            <Link href="/today">Open Today</Link>
           </Button>
         </EmptyState>
       </>

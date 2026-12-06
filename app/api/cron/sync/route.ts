@@ -2,8 +2,10 @@ import { NextResponse } from "next/server";
 import { safeEqual } from "@/lib/security/crypto";
 import { claimDueJobs, runJob } from "@/lib/integrations/sync-runner";
 import { runHubspotJob } from "@/lib/integrations/hubspot/sync";
+import { syncDueMailboxes } from "@/lib/integrations/gmail/sync";
 import { sweepNonResponses } from "@/lib/revenue/loop";
 import { db } from "@/lib/db";
+import { prepareBuyers, refreshScores } from "@/lib/intent/autopilot";
 
 /**
  * The worker. Everything queued elsewhere is executed here.
@@ -99,6 +101,15 @@ export async function GET(req: Request) {
     results.push({ jobId: job.id, objectType: job.objectType, status });
   }
 
+  // Connected mailboxes. Correspondence becomes buying signals as part of each
+  // sync, so without this step a connected Gmail would never produce any.
+  let mailboxes: { orgId: string; fetched: number; errors: number }[] = [];
+  try {
+    mailboxes = await syncDueMailboxes();
+  } catch (err) {
+    console.error("[cron] mailbox sync failed:", err);
+  }
+
   // Housekeeping that also needs a heartbeat: an action whose reply window
   // closed with nothing recorded becomes an explicit no_response, because
   // silence is a result and a blank row would inflate every response rate.
@@ -110,10 +121,38 @@ export async function GET(req: Request) {
     console.error("[cron] non-response sweep failed:", err);
   }
 
+  // The daily preparation: scores age, so refresh them, then have a draft
+  // waiting for each buyer worth acting on. Drafts only — nothing is sent.
+  // Bounded by the function timeout; anything left over is picked up tomorrow.
+  const deadline = started + 45_000;
+  let rescored = 0;
+  let drafted = 0;
+  try {
+    const orgs = await db.organization.findMany({
+      where: { isSample: false, accounts: { some: { buyingIntentScore: { not: null } } } },
+      select: { id: true },
+      take: 50,
+    });
+    for (const org of orgs) {
+      if (Date.now() > deadline) break;
+      try {
+        rescored += await refreshScores(org.id, deadline);
+        drafted += (await prepareBuyers(org.id, { deadline })).drafted;
+      } catch (err) {
+        console.error(`[cron] preparation failed for org ${org.id}:`, err);
+      }
+    }
+  } catch (err) {
+    console.error("[cron] preparation failed:", err);
+  }
+
   return NextResponse.json({
     ok: true,
+    rescored,
+    drafted,
     jobsRun: results.length,
     results,
+    mailboxesSynced: mailboxes.length,
     nonResponses,
     durationMs: Date.now() - started,
   });

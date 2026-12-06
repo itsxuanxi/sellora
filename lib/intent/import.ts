@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
+import { checkPlanLimit } from "@/lib/billing";
 import type { SessionContext } from "@/lib/auth";
 import type { DetectedSignal } from "@/lib/intent/providers/types";
 import { upsertSignal, rescoreAccount } from "@/lib/intent/signals";
@@ -9,6 +10,9 @@ export interface ImportRunSummary {
   accountsMatched: number;
   signalsCreated: number;
   signalsDeduped: number;
+  /** Rows for new companies that were not taken on because the plan is full. */
+  skippedAtLimit: number;
+  limitMessage: string | null;
   accountIds: string[];
 }
 
@@ -28,6 +32,8 @@ export async function ingestDetectedSignals(
     accountsMatched: 0,
     signalsCreated: 0,
     signalsDeduped: 0,
+    skippedAtLimit: 0,
+    limitMessage: null,
     accountIds: [],
   };
 
@@ -43,6 +49,12 @@ export async function ingestDetectedSignals(
     if (account) {
       summary.accountsMatched += 1;
     } else {
+      const limitError = await checkPlanLimit(session.org, "accounts");
+      if (limitError) {
+        summary.skippedAtLimit += 1;
+        summary.limitMessage = limitError;
+        continue;
+      }
       account = await db.account.create({
         data: {
           orgId: session.orgId,

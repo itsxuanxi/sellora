@@ -17,7 +17,7 @@ export function MobileNav({ orgName }: { orgName: string }) {
   const [open, setOpen] = useState(false);
   return (
     <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-border/70 bg-background/80 px-4 backdrop-blur-lg lg:hidden">
-      <Logo href="/buyers" />
+      <Logo href="/dashboard" />
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>
           <Button variant="ghost" size="icon" aria-label="Open menu">
@@ -27,7 +27,7 @@ export function MobileNav({ orgName }: { orgName: string }) {
         <SheetContent side="left" className="w-72 p-0">
           <SheetHeader className="border-b border-border/70 px-6 py-4">
             <SheetTitle className="text-left">
-              <Logo href="/buyers" />
+              <Logo href="/dashboard" />
             </SheetTitle>
             <p className="text-left text-xs text-muted-foreground">{orgName}</p>
           </SheetHeader>

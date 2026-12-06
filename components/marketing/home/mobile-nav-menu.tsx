@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Menu, X } from "lucide-react";
+import { Link } from "@/lib/i18n/navigation";
 
 /**
  * Mobile navigation.
@@ -16,11 +17,19 @@ export function MobileNavMenu({
   links,
   appHref,
   signedIn,
+  primary,
 }: {
-  links: { href: string; label: string }[];
+  links: readonly { href: string; key: string }[];
   appHref: string;
   signedIn: boolean;
+  /**
+   * The same filled action the desktop bar shows — Start free, or Dashboard
+   * once signed in. The sheet used to end on "Sign in", which left a phone
+   * visitor with no way to start without scrolling to the pricing section.
+   */
+  primary: { href: string; label: string };
 }) {
+  const t = useTranslations("nav");
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -60,7 +69,7 @@ export function MobileNavMenu({
         type="button"
         aria-expanded={open}
         aria-controls="mobile-nav-panel"
-        aria-label={open ? "Close menu" : "Open menu"}
+        aria-label={open ? t("closeMenu") : t("openMenu")}
         onClick={() => setOpen((v) => !v)}
         className="inline-flex size-9 items-center justify-center rounded-full border border-[var(--mkt-line)] text-[var(--mkt-ink)] transition-colors hover:bg-[var(--mkt-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mkt-brand)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mkt-page)] active:bg-[var(--mkt-line)]"
       >
@@ -82,20 +91,31 @@ export function MobileNavMenu({
                     onClick={() => setOpen(false)}
                     className="block rounded border-b border-[var(--mkt-line)] py-3.5 text-[15px] text-[var(--mkt-ink)] transition-colors hover:text-[var(--mkt-brand-deep)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mkt-brand)]"
                   >
-                    {link.label}
+                    {t(link.key)}
                   </Link>
                 </li>
               ))}
-              <li>
-                <Link
-                  href={appHref}
-                  onClick={() => setOpen(false)}
-                  className="block rounded py-3.5 text-[15px] text-[var(--mkt-ink)] transition-colors hover:text-[var(--mkt-brand-deep)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mkt-brand)]"
-                >
-                  {signedIn ? "Dashboard" : "Sign in"}
-                </Link>
-              </li>
+              {/* Signed in, the filled button below is already Dashboard. */}
+              {!signedIn && (
+                <li>
+                  <Link
+                    href={appHref}
+                    onClick={() => setOpen(false)}
+                    className="block rounded py-3.5 text-[15px] text-[var(--mkt-ink)] transition-colors hover:text-[var(--mkt-brand-deep)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mkt-brand)]"
+                  >
+                    {t("signIn")}
+                  </Link>
+                </li>
+              )}
             </ul>
+
+            <Link
+              href={primary.href}
+              onClick={() => setOpen(false)}
+              className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-full bg-[var(--mkt-ink)] px-5 text-[15px] font-medium text-[var(--mkt-page)] transition-colors hover:bg-[var(--mkt-brand-deep)] active:bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mkt-brand)] focus-visible:ring-offset-2"
+            >
+              {primary.label}
+            </Link>
           </nav>
         </div>
       )}
